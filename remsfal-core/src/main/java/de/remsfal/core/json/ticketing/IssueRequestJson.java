@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 import jakarta.annotation.Nullable;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
@@ -53,11 +54,22 @@ public abstract class IssueRequestJson implements IssueRequestModel {
     @Override
     public abstract UUID getAgreementId();
 
+    @Nullable
+    @Schema(description = "Type of the request, defaults to MESSAGE")
+    @Override
+    public abstract IssueRequestType getType();
+
     @NotNull
     @NotBlank
     @Nullable
     @Override
     public abstract String getMessage();
+
+    @Valid
+    @Nullable
+    @Schema(description = "Proposed appointment, required if the type is APPOINTMENT")
+    @Override
+    public abstract AppointmentJson getAppointment();
 
     @Null
     @Nullable
@@ -84,7 +96,9 @@ public abstract class IssueRequestJson implements IssueRequestModel {
             .issueId(model.getIssueId())
             .organizationId(model.getOrganizationId())
             .agreementId(model.getAgreementId())
+            .type(model.getType())
             .message(model.getMessage())
+            .appointment(AppointmentJson.valueOf(model.getAppointment()))
             .createdAt(model.getCreatedAt())
             .modifiedAt(model.getModifiedAt())
             .build();

@@ -13,6 +13,7 @@ import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.ImmutableUserJson;
+import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.json.ticketing.ChatMessageJson;
 import de.remsfal.core.json.ticketing.IssueJson;
 import de.remsfal.core.json.ticketing.OrderPlacementJson;
@@ -20,6 +21,7 @@ import de.remsfal.core.json.ticketing.QuotationJson;
 import de.remsfal.core.json.ticketing.QuotationRequestJson;
 import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.model.UserModel;
+import de.remsfal.core.model.ticketing.AppointmentModel;
 import de.remsfal.core.model.ticketing.IssueModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -165,6 +167,23 @@ public class IssueEventProducer {
             .orderPlacement(orderPlacement)
             .build();
         emit(event);
+    }
+
+    /**
+     * Sends an appointment coordination event ({@code APPOINTMENT_*}) for the given contractor.
+     */
+    public void sendAppointmentEvent(final IssueEventType type, final IssueModel issue,
+        final AppointmentModel appointment, final UUID contractorId, final UserModel actor) {
+        if (issue == null) {
+            logger.warn(SKIPPING_ISSUE_EVENT_BECAUSE_ISSUE_IS_NULL);
+            return;
+        }
+        final ImmutableIssueEventJson.Builder builder = baseBuilder(type, issue, actor)
+            .appointment(AppointmentJson.valueOf(appointment));
+        if (contractorId != null) {
+            builder.contractor(ImmutableContractorJson.builder().id(contractorId).build());
+        }
+        emit(builder.build());
     }
 
     /**

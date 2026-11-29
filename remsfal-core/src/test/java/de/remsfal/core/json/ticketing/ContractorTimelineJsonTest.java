@@ -33,6 +33,7 @@ class ContractorTimelineJsonTest {
             @Override public UserContext getSenderRole() { return senderRole; }
             @Override public MessagePurpose getPurpose() { return purpose; }
             @Override public String getMessage() { return message; }
+            @Override public de.remsfal.core.model.ticketing.AppointmentModel getAppointment() { return null; }
             @Override public Instant getCreatedAt() { return createdAt; }
             @Override public Instant getModifiedAt() { return modifiedAt; }
         };

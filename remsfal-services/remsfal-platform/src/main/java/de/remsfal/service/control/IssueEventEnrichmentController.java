@@ -105,6 +105,7 @@ public class IssueEventEnrichmentController {
             .quotationRequest(event.getQuotationRequest())
             .quotation(event.getQuotation())
             .orderPlacement(event.getOrderPlacement())
+            .appointment(event.getAppointment())
             .build();
         logger.infov("Enriched issue event (issueId={0}, projectId={1})", event.getIssueId(),
             event.getIssue() != null ? event.getIssue().getProjectId() : null);

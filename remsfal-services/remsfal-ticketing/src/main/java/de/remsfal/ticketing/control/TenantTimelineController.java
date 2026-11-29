@@ -4,6 +4,7 @@ import de.remsfal.common.util.UUIDv7;
 import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.UserModel;
+import de.remsfal.core.model.ticketing.AppointmentModel;
 import de.remsfal.core.model.ticketing.IssueModel;
 import de.remsfal.core.model.ticketing.MessagePurpose;
 import de.remsfal.ticketing.boundary.eventing.IssueEventProducer;
@@ -79,6 +80,14 @@ public class TenantTimelineController {
     public TenantTimelineEntity createTimelineEntry(final UUID tenancyId, final UUID issueId, final UUID projectId,
         final UserModel sender, final UserContext senderRole, final MessagePurpose purpose, final String message,
         final List<UUID> attachmentIds) {
+        return createTimelineEntry(tenancyId, issueId, projectId, sender, senderRole, purpose, message,
+            attachmentIds, null);
+    }
+
+    @Transactional
+    public TenantTimelineEntity createTimelineEntry(final UUID tenancyId, final UUID issueId, final UUID projectId,
+        final UserModel sender, final UserContext senderRole, final MessagePurpose purpose, final String message,
+        final List<UUID> attachmentIds, final AppointmentModel appointment) {
         logger.infov("Creating timeline entry (issueId={0}, projectId={1}, tenancyId={2})",
             issueId, projectId, tenancyId);
 
@@ -96,6 +105,7 @@ public class TenantTimelineController {
         entity.setSenderRole(senderRole);
         entity.setPurpose(purpose);
         entity.setMessage(message);
+        entity.setAppointment(appointment);
 
         final Instant now = Instant.now();
         entity.setCreatedAt(now);

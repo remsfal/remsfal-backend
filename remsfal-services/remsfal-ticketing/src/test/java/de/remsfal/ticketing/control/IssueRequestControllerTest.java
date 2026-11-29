@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 import com.datastax.oss.quarkus.test.CassandraTestResource;
 
 import de.remsfal.core.json.ticketing.ImmutableIssueRequestJson;
+import de.remsfal.core.json.ticketing.ImmutableIssueRequestResponseJson;
 import de.remsfal.core.json.ticketing.IssueRequestJson;
+import de.remsfal.core.json.ticketing.IssueRequestResponseJson;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.ticketing.MessagePurpose;
@@ -219,7 +221,7 @@ class IssueRequestControllerTest extends AbstractTicketingTest {
             ImmutableIssueRequestJson.builder().message("Termin?").build(), null);
 
         controller.answerRequest(issueId, created.getIssueRequestId(), TENANT_USER,
-            ImmutableIssueRequestJson.builder().message("Termin bestaetigt").build(), null);
+            ImmutableIssueRequestResponseJson.builder().message("Termin bestaetigt").build(), null);
 
         assertTrue(repository.findByIssueAndRequestId(issueId, created.getIssueRequestId()).isEmpty());
 
@@ -258,7 +260,7 @@ class IssueRequestControllerTest extends AbstractTicketingTest {
         insertAttachment(issueId, TicketingTestData.ATTACHMENT_ID_1, TicketingTestData.ATTACHMENT_FILE_PATH_1,
             TicketingTestData.ATTACHMENT_FILE_TYPE_1, objectName, TENANT_USER.getId());
 
-        final IssueRequestJson response = ImmutableIssueRequestJson.builder()
+        final IssueRequestResponseJson response = ImmutableIssueRequestResponseJson.builder()
             .message("Hier das Foto")
             .build();
         final List<UUID> attachmentIds = List.of(TicketingTestData.ATTACHMENT_ID_1);
@@ -330,7 +332,7 @@ class IssueRequestControllerTest extends AbstractTicketingTest {
     @Test
     void testAnswerRequest_unknownIssueRequestId_throwsNotFound() {
         final UUID issueId = createIssue(UUID.randomUUID());
-        final IssueRequestJson response = ImmutableIssueRequestJson.builder()
+        final IssueRequestResponseJson response = ImmutableIssueRequestResponseJson.builder()
             .message("Termin bestaetigt")
             .build();
 

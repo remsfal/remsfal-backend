@@ -1,0 +1,41 @@
+{#let showButton?=true}
+{#let buttonText?=appointment_button}
+{#let showDetails?=true}
+{#include base}
+  {#title}{appointmentTitle}{/title}
+  {#introduction}{appointmentIntroduction}{/introduction}
+  {#details}
+  <table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%" style="width: 100%;">
+    <tr>
+      <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 12px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 8px 4px 0;" valign="top">{issue_title_label}</td>
+      <td class="dark-font" style="color: #222222; font-size: 14px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 0;" valign="top" width="100%">{issueTitle}</td>
+    </tr>
+    {#if projectTitle}
+    <tr>
+      <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 12px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 8px 4px 0;" valign="top">{issue_project_label}</td>
+      <td class="dark-font" style="color: #222222; font-size: 14px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 0;" valign="top">{projectTitle}</td>
+    </tr>
+    {/if}
+    {#if location}
+    <tr>
+      <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 12px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 8px 4px 0;" valign="top">{appointment_location_label}</td>
+      <td class="dark-font" style="color: #222222; font-size: 14px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 0;" valign="top">{location}</td>
+    </tr>
+    {/if}
+    {#if timeSlots}
+    <tr>
+      <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 12px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 8px 4px 0;" valign="top">{timeSlotsLabel}</td>
+      <td class="dark-font" style="color: #222222; font-size: 14px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 0;" valign="top">
+        {#for timeSlot in timeSlots}{timeSlot}{#if timeSlot_hasNext}<br>{/if}{/for}
+      </td>
+    </tr>
+    {/if}
+    {#if reason}
+    <tr>
+      <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 12px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 8px 4px 0;" valign="top">{appointment_reason_label}</td>
+      <td class="dark-font" style="color: #222222; font-size: 14px; line-height: 20px; font-family: Helvetica, sans-serif; padding: 4px 0;" valign="top">{reason}</td>
+    </tr>
+    {/if}
+  </table>
+  {/details}
+{/include}

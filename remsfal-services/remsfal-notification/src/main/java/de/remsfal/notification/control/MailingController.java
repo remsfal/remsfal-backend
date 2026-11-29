@@ -3,6 +3,10 @@ package de.remsfal.notification.control;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
@@ -10,11 +14,16 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 
+import de.remsfal.common.calendar.AppointmentCalendar;
+import de.remsfal.core.json.AddressJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
 import de.remsfal.core.json.organization.OrganizationJson;
 import de.remsfal.core.json.project.ProjectJson;
 import de.remsfal.core.model.UserModel;
+import de.remsfal.core.model.ticketing.AppointmentModel;
+import de.remsfal.core.model.ticketing.AppointmentModel.AppointmentStatus;
+import de.remsfal.core.model.ticketing.TimeSlotModel;
 import de.remsfal.notification.control.parameter.StatusColor;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.reactive.ReactiveMailer;
@@ -72,6 +81,13 @@ public class MailingController {
     @Inject
     @Location("issue-assigned.html")
     Template issueAssigned;
+
+    @Inject
+    @Location("appointment.html")
+    Template appointment;
+
+    @ConfigProperty(name = "de.remsfal.notification.appointment.time-zone", defaultValue = "Europe/Berlin")
+    String appointmentTimeZone;
 
     public Uni<Void> sendWelcomeEmail(final UserModel recipient, final String link, final Locale locale) {
         logger.infov("Sending welcome email to {0}", recipient.getEmail());
@@ -229,5 +245,79 @@ public class MailingController {
         String html = setTemplateProperties(instance, Locale.ENGLISH).render();
         Mail mail = Mail.withHtml(to, subject, html);
         return sendWithAlias(mail, "issues");
+    }
+
+    // Appointment email methods
+
+    /**
+     * Sends an email about an appointment coordination event ({@code APPOINTMENT_*}). Scheduled and cancelled
+     * appointments carry the iCalendar file as attachment.
+     */
+    @WithSpan("MailingController.sendAppointmentEmail")
+    public Uni<Void> sendAppointmentEmail(final IssueEventJson event, final String recipientEmail,
+        final String recipientName, final Locale locale) {
+        final AppointmentModel appointmentModel = event.getAppointment();
+        final String key = "appointment-" + appointmentModel.getStatus().name().toLowerCase(Locale.ROOT)
+            .replace("proposed", "requested");
+        logger.infov("Sending {0} email to {1}", key, recipientEmail);
+        final ResourceBundle bundle = getBundle(locale);
+        final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEEE, dd.MM.yyyy HH:mm", locale)
+            .withZone(ZoneId.of(appointmentTimeZone));
+        final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm", locale)
+            .withZone(ZoneId.of(appointmentTimeZone));
+
+        final boolean proposed = appointmentModel.getStatus() == AppointmentStatus.PROPOSED
+            || appointmentModel.getStatus() == AppointmentStatus.REJECTED;
+        final List<String> timeSlots = proposed
+            ? appointmentModel.getTimeSlots() == null ? List.of() : appointmentModel.getTimeSlots().stream()
+                .map(slot -> formatSlot(slot, formatter, timeFormatter))
+                .toList()
+            : appointmentModel.getSelectedSlot()
+                .map(slot -> List.of(formatSlot(slot, formatter, timeFormatter)))
+                .orElse(List.of());
+        final String issueTitle = event.getIssue() != null ? event.getIssue().getTitle() : null;
+        final String location = formatLocation(event.getPlaceOfPerformance());
+
+        final TemplateInstance instance = appointment
+            .data("name", recipientName != null && !recipientName.isBlank() ? recipientName : recipientEmail)
+            .data("appointmentTitle", bundle.getString(key + "_title"))
+            .data("appointmentIntroduction", bundle.getString(key + "_introduction"))
+            .data("issueTitle", issueTitle)
+            .data("projectTitle", event.getProject() != null ? event.getProject().getTitle() : null)
+            .data("location", location)
+            .data("timeSlotsLabel", bundle.getString(proposed ? "appointment_slots_label" : "appointment_slot_label"))
+            .data("timeSlots", timeSlots)
+            .data("reason", appointmentModel.getReason())
+            .data("buttonLink", frontendBaseUrl);
+
+        final String html = setTemplateProperties(instance, locale).render();
+        final String subject = bundle.getString(key + "_subject") + (issueTitle != null ? ": " + issueTitle : "");
+        final Mail mail = Mail.withHtml(recipientEmail, subject, html);
+
+        final AppointmentCalendar.EventDetails details = new AppointmentCalendar.EventDetails(
+            issueTitle != null ? "Termin: " + issueTitle : "Termin", null, location, frontendBaseUrl, Instant.now());
+        if (appointmentModel.getStatus() == AppointmentStatus.SCHEDULED) {
+            mail.addAttachment(AppointmentCalendar.fileName(appointmentModel),
+                AppointmentCalendar.scheduled(appointmentModel, details), AppointmentCalendar.MEDIA_TYPE.toString());
+        } else if (appointmentModel.getStatus() == AppointmentStatus.CANCELLED) {
+            mail.addAttachment(AppointmentCalendar.fileName(appointmentModel),
+                AppointmentCalendar.cancelled(appointmentModel, details), AppointmentCalendar.MEDIA_TYPE.toString());
+        }
+        return sendWithAlias(mail, "issues");
+    }
+
+    private static String formatSlot(final TimeSlotModel slot, final DateTimeFormatter formatter,
+        final DateTimeFormatter timeFormatter) {
+        return formatter.format(slot.getStart()) + " - " + timeFormatter.format(slot.getEnd());
+    }
+
+    private static String formatLocation(final AddressJson address) {
+        if (address == null || address.getStreet() == null) {
+            return null;
+        }
+        if (address.getZip() == null || address.getCity() == null) {
+            return address.getAddressLine1();
+        }
+        return address.getAddressLine1() + ", " + address.getAddressLine2();
     }
 }
