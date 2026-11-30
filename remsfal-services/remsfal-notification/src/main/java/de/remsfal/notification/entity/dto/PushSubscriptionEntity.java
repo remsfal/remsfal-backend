@@ -24,9 +24,6 @@ public class PushSubscriptionEntity {
     @Column(name = "token", nullable = false, unique = true, length = 512)
     private String token;
 
-    /*@Column(name = "platform", nullable = false, length = 16)
-    private String platform;*/
-
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -67,11 +64,4 @@ public class PushSubscriptionEntity {
         this.token = token;
     }
 
-    /*public String getPlatform() {
-        return platform;
-    }
-
-    public void setPlatform(final String platform) {
-        this.platform = platform;
-    }*/
 }
