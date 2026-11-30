@@ -12,7 +12,7 @@
     </parent>
 
     <properties>
-        <quarkus-cassandra.version>3.8.0</quarkus-cassandra.version>
+        <quarkus-cassandra.version>4.0.0</quarkus-cassandra.version>
         <!-- quarkus:dev debug port, distinct per service to avoid port conflicts -->
         <debugPort>5006</debugPort>
     </properties>
@@ -60,7 +60,7 @@
         <dependency>
             <groupId>com.datastax.oss.quarkus</groupId>
             <artifactId>cassandra-quarkus-test-framework</artifactId>
-            <version>1.4.1</version>
+            <version>1.5.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
