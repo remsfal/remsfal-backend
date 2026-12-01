@@ -49,7 +49,7 @@ public class UserEntity extends AbstractEntity implements CustomerModel {
     @Column(name = "authenticated_at")
     private LocalDateTime authenticatedAt;
 
-    /** Shared storage prefix users/{userId}/avatar/{hash}, without a size or file extension. */
+    /** Shared storage prefix of the active avatar, without a size or file extension. */
     @Column(name = "avatar_key")
     private String avatarKey;
 
