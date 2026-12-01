@@ -40,11 +40,9 @@ public class FirebasePushProducer implements PushProducer {
                 .setToken(token)
                 .setNotification(Notification.builder()
                         .setTitle(title)
-                        .setImage("https://raw.githubusercontent.com/AnnasHossain/image-repo/main/memeImage.jpeg")
                         .setBody(body)
                         .build())
                 .putAllData(data)
-                .putData("icon", "https://remsfal.online/android-chrome-192x192.png")
                 .build();
         return send(msg);
     }
