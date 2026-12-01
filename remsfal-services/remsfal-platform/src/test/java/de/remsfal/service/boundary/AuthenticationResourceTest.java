@@ -191,6 +191,25 @@ class AuthenticationResourceTest extends AbstractResourceTest {
     }
 
     @Test
+    void token_FAILED_googleTokenIsMissing() {
+        given()
+            .formParam("app_id", "google")
+            .when().post(BASE_PATH + "/token")
+            .then()
+            .statusCode(Status.UNAUTHORIZED.getStatusCode());
+    }
+
+    @Test
+    void token_FAILED_googleTokenIsInvalid() {
+        given()
+            .formParam("app_id", "google")
+            .formParam("app_token", "not-a-jwt")
+            .when().post(BASE_PATH + "/token")
+            .then()
+            .statusCode(Status.UNAUTHORIZED.getStatusCode());
+    }
+
+    @Test
     void appleNotification_FAILED_invalidPayload() {
         given()
             .contentType(ContentType.JSON)

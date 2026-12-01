@@ -96,7 +96,10 @@ public interface AuthenticationEndpoint {
     @Path("/token")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     @Operation(summary = "Login user via app token directly.",
-        description = "For app_id=apple the app_token is the identity token of ASAuthorizationAppleIDProvider. "
+        description = "For app_id=google the app_token is the Google ID token the app obtained natively "
+            + "(Android: Credential Manager, iOS: Google Sign-In SDK); it must be issued for the web client ID "
+            + "of REMSFAL (audience). "
+            + "For app_id=apple the app_token is the identity token of ASAuthorizationAppleIDProvider. "
             + "The raw nonce is required, the token must carry its SHA-256 hash. The authorization code and the "
             + "name are optional; Apple provides the name only on the first authorization.")
     @APIResponse(responseCode = "204", description = "Tokens are set as cookies")
