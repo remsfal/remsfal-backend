@@ -5,9 +5,12 @@ import de.remsfal.common.model.FileUploadData;
 import de.remsfal.common.util.UUIDv7;
 import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.ticketing.AppointmentJson;
+import de.remsfal.core.json.ticketing.ContractorTimelineJson;
 import de.remsfal.core.json.ticketing.ImmutableAppointmentJson;
 import de.remsfal.core.json.ticketing.ImmutableContractorTimelineJson;
+import de.remsfal.core.json.ticketing.ImmutableTenantTimelineJson;
 import de.remsfal.core.json.ticketing.ImmutableTimeSlotJson;
+import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.core.model.ticketing.AppointmentModel;
@@ -170,8 +173,8 @@ public class AppointmentController {
         entryAttachments.add(calendarId);
 
         issueRequestRepository.delete(request.getKey());
-        writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT,
-            MessagePurpose.APPOINTMENT_SCHEDULED, message, entryAttachments, scheduled);
+        writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT, message, entryAttachments,
+            scheduled);
         issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_SCHEDULED, issue, scheduled,
             resolveContractorId(issue.getId(), request.getOrganizationId()), tenant);
         return scheduled;
@@ -196,8 +199,8 @@ public class AppointmentController {
             .withReason(reason);
 
         issueRequestRepository.delete(request.getKey());
-        writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT,
-            MessagePurpose.APPOINTMENT_REJECTED, reason, attachmentIds, rejected);
+        writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT, reason, attachmentIds,
+            rejected);
         issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_REJECTED, issue, rejected,
             resolveContractorId(issue.getId(), request.getOrganizationId()), tenant);
         return rejected;
@@ -240,8 +243,8 @@ public class AppointmentController {
             new AppointmentCalendar.EventDetails(summary(issue), reason, null, null, Instant.now()));
         final UUID calendarId = storeCalendar(issueId, contractor, UserContext.CONTRACTOR, cancelled, calendar);
 
-        writeTimelines(issue, organizationId, contractor, UserContext.CONTRACTOR,
-            MessagePurpose.APPOINTMENT_CANCELLED, reason, List.of(calendarId), cancelled);
+        writeTimelines(issue, organizationId, contractor, UserContext.CONTRACTOR, reason, List.of(calendarId),
+            cancelled);
         issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_CANCELLED, issue, cancelled,
             contractorId, contractor);
         return cancelled;
@@ -297,15 +300,38 @@ public class AppointmentController {
         return attachmentController.addAttachment(uploader, uploaderContext, issueId, file).getAttachmentId();
     }
 
+    /**
+     * Documents an appointment state change in both timelines; the purpose follows from the appointment status.
+     */
     private void writeTimelines(final IssueEntity issue, final UUID organizationId, final UserModel sender,
-        final UserContext senderRole, final MessagePurpose purpose, final String message,
-        final List<UUID> attachmentIds, final AppointmentModel appointment) {
+        final UserContext senderRole, final String message, final List<UUID> attachmentIds,
+        final AppointmentJson appointment) {
+        final MessagePurpose purpose = purposeOf(appointment.getStatus());
         final List<UUID> attachments = attachmentIds == null || attachmentIds.isEmpty() ? null : attachmentIds;
+        final TenantTimelineJson tenantEntry = ImmutableTenantTimelineJson.builder()
+            .purpose(purpose)
+            .message(message)
+            .appointment(appointment)
+            .build();
         tenantTimelineController.createTimelineEntry(issue.getAgreementId(), issue.getId(), issue.getProjectId(),
-            sender, senderRole, purpose, message, attachments, appointment);
+            sender, senderRole, tenantEntry, attachments);
+        final ContractorTimelineJson contractorEntry = ImmutableContractorTimelineJson.builder()
+            .purpose(purpose)
+            .message(message)
+            .appointment(appointment)
+            .build();
         contractorTimelineController.createTimelineEntry(issue.getId(), organizationId, sender, senderRole,
-            ImmutableContractorTimelineJson.builder().purpose(purpose).message(message).build(),
-            attachments, appointment);
+            contractorEntry, attachments);
+    }
+
+    private static MessagePurpose purposeOf(final AppointmentStatus status) {
+        return switch (status) {
+            case PROPOSED -> MessagePurpose.APPOINTMENT_REQUESTED;
+            case SCHEDULED -> MessagePurpose.APPOINTMENT_SCHEDULED;
+            case REJECTED -> MessagePurpose.APPOINTMENT_REJECTED;
+            case WITHDRAWN -> MessagePurpose.REQUEST_WITHDRAWN;
+            case CANCELLED -> MessagePurpose.APPOINTMENT_CANCELLED;
+        };
     }
 
     private UUID resolveContractorId(final UUID issueId, final UUID organizationId) {

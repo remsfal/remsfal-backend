@@ -3,9 +3,11 @@ package de.remsfal.ticketing.control;
 import de.remsfal.common.util.UUIDv7;
 import de.remsfal.core.json.ticketing.ContractorTimelineJson;
 import de.remsfal.core.json.ticketing.ImmutableContractorTimelineJson;
+import de.remsfal.core.json.ticketing.ImmutableTenantTimelineJson;
 import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.json.ticketing.IssueRequestJson;
 import de.remsfal.core.json.ticketing.IssueRequestResponseJson;
+import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.core.model.ticketing.IssueRequestModel.IssueRequestType;
@@ -105,13 +107,18 @@ public class IssueRequestController {
         final ContractorTimelineJson entry = ImmutableContractorTimelineJson.builder()
             .purpose(purpose)
             .message(request.getMessage())
+            .appointment(appointment)
             .build();
         contractorTimelineController.createTimelineEntry(issueId, organizationId, sender,
-            UserContext.CONTRACTOR, entry, attachmentIds, appointment);
+            UserContext.CONTRACTOR, entry, attachmentIds);
 
+        final TenantTimelineJson tenantEntry = ImmutableTenantTimelineJson.builder()
+            .purpose(purpose)
+            .message(request.getMessage())
+            .appointment(appointment)
+            .build();
         tenantTimelineController.createTimelineEntry(issue.getAgreementId(), issueId, issue.getProjectId(),
-            sender, UserContext.CONTRACTOR, purpose, request.getMessage(), inserted.getAttachmentIds(),
-            appointment);
+            sender, UserContext.CONTRACTOR, tenantEntry, inserted.getAttachmentIds());
 
         if (appointment != null) {
             appointmentController.proposalCreated(issue, organizationId, appointment, sender);
@@ -141,12 +148,18 @@ public class IssueRequestController {
         final ContractorTimelineJson entry = ImmutableContractorTimelineJson.builder()
             .purpose(MessagePurpose.REQUEST_WITHDRAWN)
             .message(entity.getMessage())
+            .appointment(withdrawn)
             .build();
         contractorTimelineController.createTimelineEntry(issueId, organizationId, sender,
-            UserContext.CONTRACTOR, entry, null, withdrawn);
+            UserContext.CONTRACTOR, entry, null);
 
+        final TenantTimelineJson tenantEntry = ImmutableTenantTimelineJson.builder()
+            .purpose(MessagePurpose.REQUEST_WITHDRAWN)
+            .message(entity.getMessage())
+            .appointment(withdrawn)
+            .build();
         tenantTimelineController.createTimelineEntry(entity.getAgreementId(), issueId, issue.getProjectId(),
-            sender, UserContext.CONTRACTOR, MessagePurpose.REQUEST_WITHDRAWN, entity.getMessage(), null, withdrawn);
+            sender, UserContext.CONTRACTOR, tenantEntry, null);
     }
 
     @Transactional

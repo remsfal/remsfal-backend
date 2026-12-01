@@ -4,7 +4,6 @@ import de.remsfal.common.util.UUIDv7;
 import de.remsfal.core.json.ticketing.ContractorTimelineJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.UserModel;
-import de.remsfal.core.model.ticketing.AppointmentModel;
 import de.remsfal.ticketing.entity.dao.ContractorTimelineRepository;
 import de.remsfal.ticketing.entity.dto.ContractorTimelineEntity;
 import de.remsfal.ticketing.entity.dto.ContractorTimelineKey;
@@ -58,13 +57,6 @@ public class ContractorTimelineController {
     public ContractorTimelineEntity createTimelineEntry(final UUID issueId,
         final UUID organizationId, final UserModel sender,
         final UserContext senderRole, final ContractorTimelineJson entry, final List<UUID> attachmentIds) {
-        return createTimelineEntry(issueId, organizationId, sender, senderRole, entry, attachmentIds, null);
-    }
-
-    @Transactional
-    public ContractorTimelineEntity createTimelineEntry(final UUID issueId,
-        final UUID organizationId, final UserModel sender, final UserContext senderRole,
-        final ContractorTimelineJson entry, final List<UUID> attachmentIds, final AppointmentModel appointment) {
         logger.infov("Creating contractor timeline entry (issueId={0}, organizationId={1})", issueId, organizationId);
 
         final ContractorTimelineKey key = new ContractorTimelineKey();
@@ -80,7 +72,7 @@ public class ContractorTimelineController {
         entity.setSenderRole(senderRole);
         entity.setPurpose(entry.getPurpose());
         entity.setMessage(entry.getMessage());
-        entity.setAppointment(appointment);
+        entity.setAppointment(entry.getAppointment());
 
         final Instant now = Instant.now();
         entity.setCreatedAt(now);

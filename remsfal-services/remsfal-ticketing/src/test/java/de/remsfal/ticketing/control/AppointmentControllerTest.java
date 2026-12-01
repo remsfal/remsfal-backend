@@ -172,7 +172,8 @@ class AppointmentControllerTest extends AbstractTicketingTest {
             .appointment(proposal(null))
             .build();
 
-        assertThrows(BadRequestException.class, () -> issueRequestController.createRequest(issue.getId(),
+        final UUID issueId = issue.getId();
+        assertThrows(BadRequestException.class, () -> issueRequestController.createRequest(issueId,
             organizationId, CONTRACTOR_USER, request, null));
     }
 
@@ -213,8 +214,10 @@ class AppointmentControllerTest extends AbstractTicketingTest {
             .selectedSlotId(UUID.randomUUID())
             .build();
 
-        assertThrows(BadRequestException.class, () -> issueRequestController.answerRequest(issue.getId(),
-            request.getIssueRequestId(), TENANT_USER, response, null));
+        final UUID issueId = issue.getId();
+        final UUID requestId = request.getIssueRequestId();
+        assertThrows(BadRequestException.class, () -> issueRequestController.answerRequest(issueId,
+            requestId, TENANT_USER, response, null));
         assertTrue(issueRequestRepository.findByIssueAndRequestId(issue.getId(), request.getIssueRequestId())
             .isPresent());
     }
@@ -225,8 +228,10 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final IssueRequestEntity request = requestAppointment(issue, null);
         final ImmutableIssueRequestResponseJson response = ImmutableIssueRequestResponseJson.builder().build();
 
-        assertThrows(BadRequestException.class, () -> issueRequestController.answerRequest(issue.getId(),
-            request.getIssueRequestId(), TENANT_USER, response, null));
+        final UUID issueId = issue.getId();
+        final UUID requestId = request.getIssueRequestId();
+        assertThrows(BadRequestException.class, () -> issueRequestController.answerRequest(issueId,
+            requestId, TENANT_USER, response, null));
     }
 
     @Test
@@ -257,8 +262,10 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final ImmutableIssueRequestResponseJson response = ImmutableIssueRequestResponseJson.builder()
             .message("Nein").build();
 
+        final UUID issueId = issue.getId();
+        final UUID requestId = request.getIssueRequestId();
         assertThrows(jakarta.ws.rs.ForbiddenException.class, () -> issueRequestController.answerRequest(
-            issue.getId(), request.getIssueRequestId(), TENANT_USER, response, null));
+            issueId, requestId, TENANT_USER, response, null));
     }
 
     @Test
@@ -299,7 +306,8 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         assertTrue(ics.contains("UID:" + appointmentId + "@remsfal.de"));
         assertTrue(ics.contains("SEQUENCE:1"));
 
-        assertThrows(BadRequestException.class, () -> appointmentController.cancel(issue.getId(), organizationId,
+        final UUID issueId = issue.getId();
+        assertThrows(BadRequestException.class, () -> appointmentController.cancel(issueId, organizationId,
             null, appointmentId, CONTRACTOR_USER, "nochmal"));
     }
 
@@ -308,7 +316,8 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final IssueEntity issue = createIssue();
         final UUID unknown = UUID.randomUUID();
 
-        assertThrows(NotFoundException.class, () -> appointmentController.cancel(issue.getId(), organizationId,
+        final UUID issueId = issue.getId();
+        assertThrows(NotFoundException.class, () -> appointmentController.cancel(issueId, organizationId,
             null, unknown, CONTRACTOR_USER, "Krankheit"));
     }
 

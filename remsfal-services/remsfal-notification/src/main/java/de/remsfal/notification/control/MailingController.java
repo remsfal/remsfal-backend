@@ -268,13 +268,15 @@ public class MailingController {
 
         final boolean proposed = appointmentModel.getStatus() == AppointmentStatus.PROPOSED
             || appointmentModel.getStatus() == AppointmentStatus.REJECTED;
-        final List<String> timeSlots = proposed
-            ? appointmentModel.getTimeSlots() == null ? List.of() : appointmentModel.getTimeSlots().stream()
-                .map(slot -> formatSlot(slot, formatter, timeFormatter))
-                .toList()
-            : appointmentModel.getSelectedSlot()
-                .map(slot -> List.of(formatSlot(slot, formatter, timeFormatter)))
-                .orElse(List.of());
+        final List<? extends TimeSlotModel> shownSlots;
+        if (proposed) {
+            shownSlots = appointmentModel.getTimeSlots() != null ? appointmentModel.getTimeSlots() : List.of();
+        } else {
+            shownSlots = appointmentModel.getSelectedSlot().map(List::of).orElse(List.of());
+        }
+        final List<String> timeSlots = shownSlots.stream()
+            .map(slot -> formatSlot(slot, formatter, timeFormatter))
+            .toList();
         final String issueTitle = event.getIssue() != null ? event.getIssue().getTitle() : null;
         final String location = formatLocation(event.getPlaceOfPerformance());
 

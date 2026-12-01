@@ -33,14 +33,14 @@ public abstract class TimeSlotJson implements TimeSlotModel {
     @NotNull
     @Nullable
     @Schema(description = "Start of the time slot (ISO-8601, UTC or with offset)",
-        example = "2026-12-03T07:00:00Z")
+        examples = {"2026-12-03T07:00:00Z"})
     @Override
     public abstract Instant getStart();
 
     @NotNull
     @Nullable
     @Schema(description = "End of the time slot (ISO-8601, UTC or with offset)",
-        example = "2026-12-03T09:00:00Z")
+        examples = {"2026-12-03T09:00:00Z"})
     @Override
     public abstract Instant getEnd();
 

@@ -64,7 +64,7 @@ class AppointmentCalendarTest {
     }
 
     @Test
-    void cancelled_containsCancelMethodAndSequence() throws Exception {
+    void cancelled_containsCancelMethodAndSequence() {
         final byte[] ics = AppointmentCalendar.cancelled(appointment(AppointmentStatus.CANCELLED, 2), details);
         final String text = new String(ics, StandardCharsets.UTF_8);
 
