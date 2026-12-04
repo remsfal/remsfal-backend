@@ -3,7 +3,7 @@ include:
   - remsfal-notification/docker-compose.yml
 services:
   postgres:
-    image: postgres:18.7
+    image: postgres:19.0
     container_name: postgres
     restart: unless-stopped
     environment:
@@ -89,7 +89,7 @@ services:
       - remsfal
 
   otel-lgtm:
-    image: grafana/otel-lgtm:0.41.1
+    image: grafana/otel-lgtm:0.41.2
     container_name: otel-lgtm
     restart: unless-stopped
     ports:
