@@ -21,6 +21,7 @@ class AppointmentJsonTest {
 
     private AppointmentJson appointment() {
         return ImmutableAppointmentJson.builder()
+            .proposalId(UUID.randomUUID())
             .appointmentId(UUID.randomUUID())
             .status(AppointmentModel.AppointmentStatus.SCHEDULED)
             .addTimeSlots(ImmutableTimeSlotJson.builder().slotId(slotId)
@@ -48,6 +49,7 @@ class AppointmentJsonTest {
     void valueOf_copiesForeignModel() {
         final AppointmentJson source = appointment();
         final AppointmentModel model = new AppointmentModel() {
+            @Override public UUID getProposalId() { return source.getProposalId(); }
             @Override public UUID getAppointmentId() { return source.getAppointmentId(); }
             @Override public AppointmentStatus getStatus() { return source.getStatus(); }
             @Override public List<? extends TimeSlotModel> getTimeSlots() { return source.getTimeSlots(); }

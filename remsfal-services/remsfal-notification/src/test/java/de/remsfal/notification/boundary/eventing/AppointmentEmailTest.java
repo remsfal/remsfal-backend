@@ -44,6 +44,7 @@ class AppointmentEmailTest extends AbstractKafkaTest {
     @Inject
     MockMailbox mailbox;
 
+    final UUID proposalId = UUID.randomUUID();
     final UUID appointmentId = UUID.randomUUID();
     final UUID firstSlotId = UUID.randomUUID();
     final UUID secondSlotId = UUID.randomUUID();
@@ -56,18 +57,20 @@ class AppointmentEmailTest extends AbstractKafkaTest {
     }
 
     private AppointmentJson appointment(final AppointmentStatus status, final String reason, final int sequence) {
+        final boolean scheduledOrCancelled = status == AppointmentStatus.SCHEDULED
+            || status == AppointmentStatus.CANCELLED;
         return ImmutableAppointmentJson.builder()
-            .appointmentId(appointmentId)
+            .proposalId(proposalId)
+            .appointmentId(scheduledOrCancelled ? appointmentId : null)
             .status(status)
             .addTimeSlots(ImmutableTimeSlotJson.builder().slotId(firstSlotId)
                 .start(start).end(start.plus(2, ChronoUnit.HOURS)).build())
             .addTimeSlots(ImmutableTimeSlotJson.builder().slotId(secondSlotId)
                 .start(start.plus(1, ChronoUnit.DAYS)).end(start.plus(1, ChronoUnit.DAYS).plus(2, ChronoUnit.HOURS))
                 .build())
-            .selectedSlotId(status == AppointmentStatus.SCHEDULED || status == AppointmentStatus.CANCELLED
-                ? secondSlotId : null)
+            .selectedSlotId(scheduledOrCancelled ? secondSlotId : null)
             .reason(reason)
-            .sequence(sequence)
+            .sequence(scheduledOrCancelled ? sequence : null)
             .build();
     }
 
@@ -145,6 +148,16 @@ class AppointmentEmailTest extends AbstractKafkaTest {
         final String ics = attachment(message);
         assertTrue(ics.contains("METHOD:CANCEL"));
         assertTrue(ics.contains("SEQUENCE:1"));
+    }
+
+    @Test
+    void appointmentWithdrawn_informsTenantWithoutCalendar() {
+        consume(IssueEventType.APPOINTMENT_WITHDRAWN, appointment(AppointmentStatus.WITHDRAWN, null, 0));
+
+        assertEquals(1, mailbox.getTotalMessagesSent());
+        final MailMessage message = mailbox.getMailMessagesSentTo(TENANT_EMAIL).get(0);
+        assertEquals("Terminvorschläge zurückgezogen: Heizung defekt", message.getSubject());
+        assertTrue(message.getAttachment() == null || message.getAttachment().isEmpty());
     }
 
 }

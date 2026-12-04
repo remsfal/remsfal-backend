@@ -81,13 +81,13 @@ public class AppointmentController {
     IssueEventProducer issueEventProducer;
 
     /**
-     * Builds the payload of a new appointment proposal: assigns IDs to the proposed time slots and either a new
-     * appointment ID or, when rescheduling, the ID of the scheduled appointment with an incremented sequence.
+     * Builds the payload of a new appointment proposal, identified by the ID of its request, and assigns IDs to
+     * the proposed time slots. The appointment ID and sequence are only assigned once a time slot is accepted.
      *
      * @throws ClientErrorException 409 if an appointment request of the organization is already open
      * @throws BadRequestException  if the appointment to reschedule is not scheduled
      */
-    public AppointmentJson createProposal(final UUID issueId, final UUID organizationId,
+    public AppointmentJson createProposal(final UUID issueId, final UUID organizationId, final UUID proposalId,
         final AppointmentModel proposal) {
         if (proposal == null || proposal.getTimeSlots() == null) {
             throw new BadRequestException("An appointment request requires proposed time slots");
@@ -99,14 +99,9 @@ public class AppointmentController {
                 Response.Status.CONFLICT);
         }
 
-        UUID appointmentId = UUIDv7.randomUUID();
-        int sequence = 0;
-        if (proposal.getReplacesAppointmentId() != null) {
-            final AppointmentJson scheduled = getScheduledAppointment(issueId, organizationId,
-                proposal.getReplacesAppointmentId())
-                .orElseThrow(() -> new BadRequestException("The appointment to reschedule is not scheduled"));
-            appointmentId = scheduled.getAppointmentId();
-            sequence = nextSequence(scheduled);
+        if (proposal.getReplacesAppointmentId() != null && getScheduledAppointment(issueId, organizationId,
+            proposal.getReplacesAppointmentId()).isEmpty()) {
+            throw new BadRequestException("The appointment to reschedule is not scheduled");
         }
 
         final List<ImmutableTimeSlotJson> slots = proposal.getTimeSlots().stream()
@@ -118,11 +113,10 @@ public class AppointmentController {
             .toList();
 
         return ImmutableAppointmentJson.builder()
-            .appointmentId(appointmentId)
+            .proposalId(proposalId)
             .status(AppointmentStatus.PROPOSED)
             .timeSlots(slots)
             .replacesAppointmentId(proposal.getReplacesAppointmentId())
-            .sequence(sequence)
             .build();
     }
 
@@ -132,8 +126,16 @@ public class AppointmentController {
      */
     public void proposalCreated(final IssueEntity issue, final UUID organizationId,
         final AppointmentModel appointment, final UserModel sender) {
-        issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_REQUESTED, issue, appointment,
-            resolveContractorId(issue.getId(), organizationId), sender);
+        sendEvent(IssueEventType.APPOINTMENT_REQUESTED, issue, organizationId, appointment, sender);
+    }
+
+    /**
+     * Sends the event for a withdrawn appointment proposal. The timeline entries are written by the
+     * {@link IssueRequestController} together with deleting the request.
+     */
+    public void proposalWithdrawn(final IssueEntity issue, final UUID organizationId,
+        final AppointmentModel appointment, final UserModel sender) {
+        sendEvent(IssueEventType.APPOINTMENT_WITHDRAWN, issue, organizationId, appointment, sender);
     }
 
     /**
@@ -149,15 +151,24 @@ public class AppointmentController {
         if (!slot.getStart().isAfter(Instant.now())) {
             throw new BadRequestException("The selected time slot lies in the past");
         }
-        if (proposal.getReplacesAppointmentId() != null && getScheduledAppointment(issue.getId(),
-            request.getOrganizationId(), proposal.getReplacesAppointmentId()).isEmpty()) {
-            throw new ClientErrorException("The appointment to reschedule is no longer scheduled",
-                Response.Status.CONFLICT);
+        // a new appointment gets a new ID; a rescheduled one keeps its ID with an incremented sequence, so
+        // calendar clients update the existing entry
+        UUID appointmentId = UUIDv7.randomUUID();
+        int sequence = 0;
+        if (proposal.getReplacesAppointmentId() != null) {
+            final AppointmentJson replaced = getScheduledAppointment(issue.getId(), request.getOrganizationId(),
+                proposal.getReplacesAppointmentId())
+                .orElseThrow(() -> new ClientErrorException("The appointment to reschedule is no longer scheduled",
+                    Response.Status.CONFLICT));
+            appointmentId = replaced.getAppointmentId();
+            sequence = nextSequence(replaced);
         }
-        logger.infov("Scheduling appointment (issueId={0}, appointmentId={1})",
-            issue.getId(), proposal.getAppointmentId());
+        logger.infov("Scheduling appointment (issueId={0}, proposalId={1}, appointmentId={2})",
+            issue.getId(), proposal.getProposalId(), appointmentId);
 
         final AppointmentJson scheduled = ImmutableAppointmentJson.copyOf(proposal)
+            .withAppointmentId(appointmentId)
+            .withSequence(sequence)
             .withStatus(AppointmentStatus.SCHEDULED)
             .withSelectedSlotId(selectedSlotId);
 
@@ -175,8 +186,7 @@ public class AppointmentController {
         issueRequestRepository.delete(request.getKey());
         writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT, message, entryAttachments,
             scheduled);
-        issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_SCHEDULED, issue, scheduled,
-            resolveContractorId(issue.getId(), request.getOrganizationId()), tenant);
+        sendEvent(IssueEventType.APPOINTMENT_SCHEDULED, issue, request.getOrganizationId(), scheduled, tenant);
         return scheduled;
     }
 
@@ -191,8 +201,8 @@ public class AppointmentController {
         if (reason == null || reason.isBlank()) {
             throw new BadRequestException("A reason is required to reject an appointment request");
         }
-        logger.infov("Rejecting appointment request (issueId={0}, appointmentId={1})",
-            issue.getId(), proposal.getAppointmentId());
+        logger.infov("Rejecting appointment request (issueId={0}, proposalId={1})",
+            issue.getId(), proposal.getProposalId());
 
         final AppointmentJson rejected = ImmutableAppointmentJson.copyOf(proposal)
             .withStatus(AppointmentStatus.REJECTED)
@@ -201,8 +211,7 @@ public class AppointmentController {
         issueRequestRepository.delete(request.getKey());
         writeTimelines(issue, request.getOrganizationId(), tenant, UserContext.TENANT, reason, attachmentIds,
             rejected);
-        issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_REJECTED, issue, rejected,
-            resolveContractorId(issue.getId(), request.getOrganizationId()), tenant);
+        sendEvent(IssueEventType.APPOINTMENT_REJECTED, issue, request.getOrganizationId(), rejected, tenant);
         return rejected;
     }
 
@@ -246,7 +255,7 @@ public class AppointmentController {
         writeTimelines(issue, organizationId, contractor, UserContext.CONTRACTOR, reason, List.of(calendarId),
             cancelled);
         issueEventProducer.sendAppointmentEvent(IssueEventType.APPOINTMENT_CANCELLED, issue, cancelled,
-            contractorId, contractor);
+            contractorId, organizationId, contractor);
         return cancelled;
     }
 
@@ -332,6 +341,12 @@ public class AppointmentController {
             case WITHDRAWN -> MessagePurpose.REQUEST_WITHDRAWN;
             case CANCELLED -> MessagePurpose.APPOINTMENT_CANCELLED;
         };
+    }
+
+    private void sendEvent(final IssueEventType type, final IssueEntity issue, final UUID organizationId,
+        final AppointmentModel appointment, final UserModel actor) {
+        issueEventProducer.sendAppointmentEvent(type, issue, appointment,
+            resolveContractorId(issue.getId(), organizationId), organizationId, actor);
     }
 
     private UUID resolveContractorId(final UUID issueId, final UUID organizationId) {

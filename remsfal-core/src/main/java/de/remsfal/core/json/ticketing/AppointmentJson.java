@@ -31,7 +31,14 @@ public abstract class AppointmentJson implements AppointmentModel {
 
     @Null
     @Nullable
-    @Schema(readOnly = true, description = "Stable ID of the appointment, also used as calendar UID")
+    @Schema(readOnly = true, description = "ID of the proposal, equal to the ID of the appointment request")
+    @Override
+    public abstract UUID getProposalId();
+
+    @Null
+    @Nullable
+    @Schema(readOnly = true, description = "Stable ID of the appointment, also used as calendar UID; assigned"
+        + " once a time slot is accepted")
     @Override
     public abstract UUID getAppointmentId();
 
@@ -68,7 +75,8 @@ public abstract class AppointmentJson implements AppointmentModel {
 
     @Null
     @Nullable
-    @Schema(readOnly = true, description = "Revision of the appointment, used as calendar SEQUENCE")
+    @Schema(readOnly = true, description = "Revision of the appointment, used as calendar SEQUENCE; assigned"
+        + " once a time slot is accepted")
     @Override
     public abstract Integer getSequence();
 
@@ -86,6 +94,7 @@ public abstract class AppointmentJson implements AppointmentModel {
             return json;
         }
         return ImmutableAppointmentJson.builder()
+            .proposalId(model.getProposalId())
             .appointmentId(model.getAppointmentId())
             .status(model.getStatus())
             .timeSlots(model.getTimeSlots() == null ? null

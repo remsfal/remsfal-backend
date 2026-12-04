@@ -170,20 +170,21 @@ public class IssueEventProducer {
     }
 
     /**
-     * Sends an appointment coordination event ({@code APPOINTMENT_*}) for the given contractor.
+     * Sends an appointment coordination event ({@code APPOINTMENT_*}) for the given contractor. The contractor's
+     * organization is always set, since the platform contractor may not be linked to an organization.
      */
     public void sendAppointmentEvent(final IssueEventType type, final IssueModel issue,
-        final AppointmentModel appointment, final UUID contractorId, final UserModel actor) {
+        final AppointmentModel appointment, final UUID contractorId, final UUID organizationId,
+        final UserModel actor) {
         if (issue == null) {
             logger.warn(SKIPPING_ISSUE_EVENT_BECAUSE_ISSUE_IS_NULL);
             return;
         }
-        final ImmutableIssueEventJson.Builder builder = baseBuilder(type, issue, actor)
-            .appointment(AppointmentJson.valueOf(appointment));
-        if (contractorId != null) {
-            builder.contractor(ImmutableContractorJson.builder().id(contractorId).build());
-        }
-        emit(builder.build());
+        final IssueEventJson event = baseBuilder(type, issue, actor)
+            .appointment(AppointmentJson.valueOf(appointment))
+            .contractor(ImmutableContractorJson.builder().id(contractorId).organizationId(organizationId).build())
+            .build();
+        emit(event);
     }
 
     /**

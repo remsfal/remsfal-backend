@@ -75,10 +75,12 @@ public class IssueRequestController {
         if (issue.getAgreementId() == null || !Boolean.TRUE.equals(issue.isVisibleToTenants())) {
             throw new BadRequestException("Issue is not visible to a tenant, cannot request a tenant response");
         }
+        final UUID issueRequestId = UUIDv7.randomUUID();
         final IssueRequestType type = request.getType() != null ? request.getType() : IssueRequestType.MESSAGE;
         AppointmentJson appointment = null;
         if (type == IssueRequestType.APPOINTMENT) {
-            appointment = appointmentController.createProposal(issueId, organizationId, request.getAppointment());
+            appointment = appointmentController.createProposal(issueId, organizationId, issueRequestId,
+                request.getAppointment());
         } else if (request.getAppointment() != null) {
             throw new BadRequestException("Only appointment requests may contain an appointment");
         }
@@ -88,7 +90,7 @@ public class IssueRequestController {
         final IssueRequestKey key = new IssueRequestKey();
         key.setIssueId(issueId);
         key.setOrganizationId(organizationId);
-        key.setIssueRequestId(UUIDv7.randomUUID());
+        key.setIssueRequestId(issueRequestId);
 
         final IssueRequestEntity entity = new IssueRequestEntity();
         entity.setKey(key);
@@ -160,6 +162,10 @@ public class IssueRequestController {
             .build();
         tenantTimelineController.createTimelineEntry(entity.getAgreementId(), issueId, issue.getProjectId(),
             sender, UserContext.CONTRACTOR, tenantEntry, null);
+
+        if (withdrawn != null) {
+            appointmentController.proposalWithdrawn(issue, organizationId, withdrawn, sender);
+        }
     }
 
     @Transactional

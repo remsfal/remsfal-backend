@@ -60,7 +60,8 @@ public interface IssueEventJson extends EventHeaderJson {
         APPOINTMENT_REQUESTED,
         APPOINTMENT_SCHEDULED,
         APPOINTMENT_REJECTED,
-        APPOINTMENT_CANCELLED
+        APPOINTMENT_CANCELLED,
+        APPOINTMENT_WITHDRAWN
     }
 
     IssueEventType getIssueEventType();
@@ -184,8 +185,8 @@ public interface IssueEventJson extends EventHeaderJson {
 
     /**
      * The appointment coordination this event relates to. Set for {@link IssueEventType#APPOINTMENT_REQUESTED},
-     * {@link IssueEventType#APPOINTMENT_SCHEDULED}, {@link IssueEventType#APPOINTMENT_REJECTED} and
-     * {@link IssueEventType#APPOINTMENT_CANCELLED}.
+     * {@link IssueEventType#APPOINTMENT_SCHEDULED}, {@link IssueEventType#APPOINTMENT_REJECTED},
+     * {@link IssueEventType#APPOINTMENT_CANCELLED} and {@link IssueEventType#APPOINTMENT_WITHDRAWN}.
      */
     @Nullable
     AppointmentJson getAppointment();

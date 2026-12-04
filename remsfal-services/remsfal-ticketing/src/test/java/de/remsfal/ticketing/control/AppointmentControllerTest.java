@@ -3,8 +3,13 @@ package de.remsfal.ticketing.control;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import com.datastax.oss.quarkus.test.CassandraTestResource;
 
+import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.json.ticketing.ImmutableAppointmentJson;
 import de.remsfal.core.json.ticketing.ImmutableIssueRequestJson;
@@ -29,6 +35,7 @@ import de.remsfal.core.model.ticketing.IssueRequestModel.IssueRequestType;
 import de.remsfal.core.model.ticketing.MessagePurpose;
 import de.remsfal.ticketing.AbstractTicketingTest;
 import de.remsfal.ticketing.TicketingTestData;
+import de.remsfal.ticketing.boundary.eventing.IssueEventProducer;
 import de.remsfal.ticketing.entity.dao.IssueRepository;
 import de.remsfal.ticketing.entity.dao.IssueRequestRepository;
 import de.remsfal.ticketing.entity.dto.ContractorTimelineEntity;
@@ -39,6 +46,7 @@ import de.remsfal.ticketing.entity.dto.IssueRequestEntity;
 import de.remsfal.ticketing.entity.dto.TenantTimelineEntity;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
@@ -71,6 +79,9 @@ class AppointmentControllerTest extends AbstractTicketingTest {
 
     @Inject
     AttachmentController attachmentController;
+
+    @InjectSpy
+    IssueEventProducer issueEventProducer;
 
     private final UUID agreementId = UUID.randomUUID();
     private final UUID organizationId = UUID.randomUUID();
@@ -107,10 +118,15 @@ class AppointmentControllerTest extends AbstractTicketingTest {
                 .build(), null);
     }
 
-    private void accept(final IssueEntity issue, final IssueRequestEntity request, final int slot) {
+    /**
+     * Accepts the given time slot and returns the ID of the resulting appointment.
+     */
+    private UUID accept(final IssueEntity issue, final IssueRequestEntity request, final int slot) {
         final UUID slotId = request.getAppointment().getTimeSlots().get(slot).getSlotId();
         issueRequestController.answerRequest(issue.getId(), request.getIssueRequestId(), TENANT_USER,
             ImmutableIssueRequestResponseJson.builder().selectedSlotId(slotId).build(), null);
+        final List<TenantTimelineEntity> timeline = tenantTimeline(issue);
+        return timeline.get(timeline.size() - 1).getAppointment().getAppointmentId();
     }
 
     private List<TenantTimelineEntity> tenantTimeline(final IssueEntity issue) {
@@ -140,9 +156,10 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         assertEquals(IssueRequestType.APPOINTMENT, persisted.getType());
         assertEquals("Wann passt es Ihnen?", persisted.getMessage());
         final AppointmentJson appointment = persisted.getAppointment();
-        assertNotNull(appointment.getAppointmentId());
+        assertEquals(request.getIssueRequestId(), appointment.getProposalId());
+        assertNull(appointment.getAppointmentId());
+        assertNull(appointment.getSequence());
         assertEquals(AppointmentStatus.PROPOSED, appointment.getStatus());
-        assertEquals(0, appointment.getSequence());
         assertEquals(2, appointment.getTimeSlots().size());
         appointment.getTimeSlots().forEach(slot -> assertNotNull(slot.getSlotId()));
 
@@ -152,6 +169,9 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final ContractorTimelineEntity contractorEntry = contractorTimeline(issue).get(0);
         assertEquals(MessagePurpose.APPOINTMENT_REQUESTED, contractorEntry.getPurpose());
         assertEquals(appointment, contractorEntry.getAppointment());
+
+        verify(issueEventProducer).sendAppointmentEvent(eq(IssueEventType.APPOINTMENT_REQUESTED), any(),
+            eq(appointment), isNull(), eq(organizationId), eq(CONTRACTOR_USER));
     }
 
     @Test
@@ -183,12 +203,15 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final IssueRequestEntity request = requestAppointment(issue, null);
         final UUID slotId = request.getAppointment().getTimeSlots().get(1).getSlotId();
 
-        accept(issue, request, 1);
+        final UUID appointmentId = accept(issue, request, 1);
 
         assertTrue(issueRequestRepository.findByIssueAndRequestId(issue.getId(), request.getIssueRequestId())
             .isEmpty());
         final TenantTimelineEntity tenantEntry = tenantTimeline(issue).get(1);
         assertEquals(MessagePurpose.APPOINTMENT_SCHEDULED, tenantEntry.getPurpose());
+        assertNotNull(appointmentId);
+        assertEquals(request.getIssueRequestId(), tenantEntry.getAppointment().getProposalId());
+        assertEquals(0, tenantEntry.getAppointment().getSequence());
         assertEquals(UserContext.TENANT, tenantEntry.getSenderRole());
         assertEquals(AppointmentStatus.SCHEDULED, tenantEntry.getAppointment().getStatus());
         assertEquals(slotId, tenantEntry.getAppointment().getSelectedSlotId());
@@ -200,7 +223,7 @@ class AppointmentControllerTest extends AbstractTicketingTest {
 
         final String ics = readCalendar(issue, tenantEntry.getAttachmentIds().get(0));
         assertTrue(ics.contains("METHOD:PUBLISH"));
-        assertTrue(ics.contains("UID:" + request.getAppointment().getAppointmentId() + "@remsfal.de"));
+        assertTrue(ics.contains("UID:" + appointmentId + "@remsfal.de"));
         assertTrue(ics.contains("SEQUENCE:0"));
         assertTrue(ics.contains("STATUS:CONFIRMED"));
         assertTrue(ics.contains("SUMMARY:Termin: Heizung defekt"));
@@ -248,6 +271,7 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         assertEquals(MessagePurpose.APPOINTMENT_REJECTED, tenantEntry.getPurpose());
         assertEquals("Ich bin verreist", tenantEntry.getMessage());
         assertEquals(AppointmentStatus.REJECTED, tenantEntry.getAppointment().getStatus());
+        assertNull(tenantEntry.getAppointment().getAppointmentId());
         assertEquals("Ich bin verreist", tenantEntry.getAppointment().getReason());
         assertTrue(tenantEntry.getAttachmentIds() == null || tenantEntry.getAttachmentIds().isEmpty());
         assertEquals(MessagePurpose.APPOINTMENT_REJECTED, contractorTimeline(issue).get(1).getPurpose());
@@ -279,6 +303,9 @@ class AppointmentControllerTest extends AbstractTicketingTest {
         final TenantTimelineEntity tenantEntry = tenantTimeline(issue).get(1);
         assertEquals(MessagePurpose.REQUEST_WITHDRAWN, tenantEntry.getPurpose());
         assertEquals(AppointmentStatus.WITHDRAWN, tenantEntry.getAppointment().getStatus());
+        assertEquals(request.getIssueRequestId(), tenantEntry.getAppointment().getProposalId());
+        verify(issueEventProducer).sendAppointmentEvent(eq(IssueEventType.APPOINTMENT_WITHDRAWN), any(),
+            eq(tenantEntry.getAppointment()), isNull(), eq(organizationId), eq(CONTRACTOR_USER));
         // a new appointment request is possible again
         assertNotNull(requestAppointment(issue, null));
     }
@@ -287,8 +314,7 @@ class AppointmentControllerTest extends AbstractTicketingTest {
     void cancel_scheduledAppointment_documentsCancellationWithCalendar() throws Exception {
         final IssueEntity issue = createIssue();
         final IssueRequestEntity request = requestAppointment(issue, null);
-        accept(issue, request, 0);
-        final UUID appointmentId = request.getAppointment().getAppointmentId();
+        final UUID appointmentId = accept(issue, request, 0);
 
         appointmentController.cancel(issue.getId(), organizationId, null, appointmentId, CONTRACTOR_USER,
             "Krankheit");
@@ -325,21 +351,23 @@ class AppointmentControllerTest extends AbstractTicketingTest {
     void reschedule_keepsUidAndIncrementsSequence() throws Exception {
         final IssueEntity issue = createIssue();
         final IssueRequestEntity first = requestAppointment(issue, null);
-        accept(issue, first, 0);
-        final UUID appointmentId = first.getAppointment().getAppointmentId();
+        final UUID appointmentId = accept(issue, first, 0);
 
         final IssueRequestEntity reschedule = requestAppointment(issue, appointmentId);
-        assertEquals(appointmentId, reschedule.getAppointment().getAppointmentId());
+        // the reschedule proposal is a proposal of its own and doesn't touch the scheduled appointment
+        assertEquals(reschedule.getIssueRequestId(), reschedule.getAppointment().getProposalId());
+        assertNull(reschedule.getAppointment().getAppointmentId());
+        assertNull(reschedule.getAppointment().getSequence());
         assertEquals(appointmentId, reschedule.getAppointment().getReplacesAppointmentId());
-        assertEquals(1, reschedule.getAppointment().getSequence());
         assertNotEquals(first.getAppointment().getTimeSlots().get(0).getSlotId(),
             reschedule.getAppointment().getTimeSlots().get(0).getSlotId());
 
-        accept(issue, reschedule, 1);
+        assertEquals(appointmentId, accept(issue, reschedule, 1));
 
         final AppointmentJson state = appointmentController
             .findAppointmentState(issue.getId(), organizationId, appointmentId).orElseThrow();
         assertEquals(AppointmentStatus.SCHEDULED, state.getStatus());
+        assertEquals(1, state.getSequence());
         assertEquals(reschedule.getAppointment().getTimeSlots().get(1).getSlotId(), state.getSelectedSlotId());
         final TenantTimelineEntity entry = tenantTimeline(issue).get(3);
         final String ics = readCalendar(issue, entry.getAttachmentIds().get(0));
@@ -359,13 +387,27 @@ class AppointmentControllerTest extends AbstractTicketingTest {
     void reschedule_acceptAfterCancellation_throwsConflict() {
         final IssueEntity issue = createIssue();
         final IssueRequestEntity first = requestAppointment(issue, null);
-        accept(issue, first, 0);
-        final UUID appointmentId = first.getAppointment().getAppointmentId();
+        final UUID appointmentId = accept(issue, first, 0);
         final IssueRequestEntity reschedule = requestAppointment(issue, appointmentId);
         appointmentController.cancel(issue.getId(), organizationId, null, appointmentId, CONTRACTOR_USER, "weg");
 
         final ClientErrorException e = assertThrows(ClientErrorException.class, () -> accept(issue, reschedule, 0));
         assertEquals(409, e.getResponse().getStatus());
+    }
+
+    @Test
+    void reschedule_rejected_keepsScheduledAppointment() {
+        final IssueEntity issue = createIssue();
+        final UUID appointmentId = accept(issue, requestAppointment(issue, null), 0);
+        final IssueRequestEntity reschedule = requestAppointment(issue, appointmentId);
+
+        issueRequestController.answerRequest(issue.getId(), reschedule.getIssueRequestId(), TENANT_USER,
+            ImmutableIssueRequestResponseJson.builder().message("Passt nicht").build(), null);
+
+        final AppointmentJson state = appointmentController
+            .findAppointmentState(issue.getId(), organizationId, appointmentId).orElseThrow();
+        assertEquals(AppointmentStatus.SCHEDULED, state.getStatus());
+        assertEquals(0, state.getSequence());
     }
 
 }

@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -102,7 +103,8 @@ class ContractorAppointmentResourceTest extends AbstractTicketingTest {
             .statusCode(200)
             .body("type", equalTo("APPOINTMENT"))
             .body("appointment.status", equalTo("PROPOSED"))
-            .body("appointment.appointmentId", notNullValue())
+            .body("appointment.proposalId", notNullValue())
+            .body("appointment.appointmentId", nullValue())
             .body("appointment.timeSlots", hasSize(2))
             .body("appointment.timeSlots[0].slotId", notNullValue())
             .extract().jsonPath();
@@ -158,7 +160,7 @@ class ContractorAppointmentResourceTest extends AbstractTicketingTest {
     void appointmentFlow_SUCCESS_acceptDownloadAndCancel() {
         final JsonPath proposal = proposeAppointment();
         final String requestId = proposal.getString("issueRequestId");
-        final String appointmentId = proposal.getString("appointment.appointmentId");
+        final String proposalId = proposal.getString("appointment.proposalId");
         final String slotId = proposal.getString("appointment.timeSlots[1].slotId");
 
         // tenant sees the proposal with its time slots
@@ -190,7 +192,10 @@ class ContractorAppointmentResourceTest extends AbstractTicketingTest {
             .body(scheduled + ".appointment.selectedSlotId", equalTo(slotId))
             .body(scheduled + ".attachments", hasSize(1))
             .body(scheduled + ".attachments[0].contentType", equalTo("text/calendar"))
+            .body(scheduled + ".appointment.proposalId", equalTo(proposalId))
+            .body(scheduled + ".appointment.appointmentId", notNullValue())
             .extract().jsonPath();
+        final String appointmentId = tenantTimeline.getString(scheduled + ".appointment.appointmentId");
 
         given()
             .cookie(tenantCookie())

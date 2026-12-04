@@ -56,7 +56,7 @@ public class IssueEventConsumer {
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
                 break;
-            case APPOINTMENT_REQUESTED, APPOINTMENT_CANCELLED:
+            case APPOINTMENT_REQUESTED, APPOINTMENT_WITHDRAWN, APPOINTMENT_CANCELLED:
                 processUni = handleAppointment(event, true, false);
                 break;
             case APPOINTMENT_SCHEDULED:

@@ -267,7 +267,8 @@ public class MailingController {
             .withZone(ZoneId.of(appointmentTimeZone));
 
         final boolean proposed = appointmentModel.getStatus() == AppointmentStatus.PROPOSED
-            || appointmentModel.getStatus() == AppointmentStatus.REJECTED;
+            || appointmentModel.getStatus() == AppointmentStatus.REJECTED
+            || appointmentModel.getStatus() == AppointmentStatus.WITHDRAWN;
         final List<? extends TimeSlotModel> shownSlots;
         if (proposed) {
             shownSlots = appointmentModel.getTimeSlots() != null ? appointmentModel.getTimeSlots() : List.of();

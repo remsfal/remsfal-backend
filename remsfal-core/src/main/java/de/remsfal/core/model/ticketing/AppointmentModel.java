@@ -7,6 +7,12 @@ import java.util.UUID;
 /**
  * Structured payload of an appointment coordination between a contractor and a tenant. The same structure is
  * stored with an open appointment request and with every timeline entry documenting the coordination.
+ * <p>
+ * A proposal ({@link AppointmentStatus#PROPOSED}, {@link AppointmentStatus#REJECTED},
+ * {@link AppointmentStatus#WITHDRAWN}) is identified by its {@link #getProposalId() proposal ID} and has no
+ * appointment ID yet. The {@link #getAppointmentId() appointment ID} and {@link #getSequence() sequence} are
+ * assigned once a time slot is accepted ({@link AppointmentStatus#SCHEDULED}) and stay stable across rescheduling
+ * and cancellation, so only {@code SCHEDULED} and {@code CANCELLED} change the state of an appointment.
  */
 public interface AppointmentModel {
 
@@ -17,6 +23,8 @@ public interface AppointmentModel {
         WITHDRAWN,
         CANCELLED
     }
+
+    UUID getProposalId();
 
     UUID getAppointmentId();
 
