@@ -8,6 +8,7 @@ import org.jboss.logging.Logger;
 
 import de.remsfal.core.json.AddressJson;
 import de.remsfal.core.json.ContractorJson;
+import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.ImmutableUserJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
@@ -105,6 +106,7 @@ public class IssueEventEnrichmentController {
             .quotationRequest(event.getQuotationRequest())
             .quotation(event.getQuotation())
             .orderPlacement(event.getOrderPlacement())
+            .appointment(event.getAppointment())
             .build();
         logger.infov("Enriched issue event (issueId={0}, projectId={1})", event.getIssueId(),
             event.getIssue() != null ? event.getIssue().getProjectId() : null);
@@ -197,12 +199,19 @@ public class IssueEventEnrichmentController {
             .build();
     }
 
-    private ContractorJson enrichContractor(final ContractorJson contractor) {
+    /**
+     * Replaces the contractor stub of the event with the stored contractor. The organization ID sent by the
+     * producer is kept if the stored contractor is not linked to an organization.
+     */
+    ContractorJson enrichContractor(final ContractorJson contractor) {
         if (contractor == null || contractor.getId() == null) {
             return contractor;
         }
         return contractorRepository.findByIdOptional(contractor.getId())
             .map(ContractorJson::valueOf)
+            .map(enriched -> enriched.getOrganizationId() == null && contractor.getOrganizationId() != null
+                ? ImmutableContractorJson.copyOf(enriched).withOrganizationId(contractor.getOrganizationId())
+                : enriched)
             .orElse(contractor);
     }
 

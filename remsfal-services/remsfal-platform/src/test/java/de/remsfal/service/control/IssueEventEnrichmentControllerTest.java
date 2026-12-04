@@ -25,7 +25,10 @@ import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.project.ImmutableProjectJson;
 import de.remsfal.core.json.project.ImmutableRentalAgreementJson;
+import de.remsfal.core.json.ticketing.AppointmentJson;
+import de.remsfal.core.json.ticketing.ImmutableAppointmentJson;
 import de.remsfal.core.json.ticketing.ImmutableIssueJson;
+import de.remsfal.core.model.ticketing.AppointmentModel.AppointmentStatus;
 import de.remsfal.core.json.ticketing.IssueJson;
 import de.remsfal.core.model.RentalUnitModel.UnitType;
 import de.remsfal.core.model.ticketing.IssueModel.IssueStatus;
@@ -410,6 +413,36 @@ class IssueEventEnrichmentControllerTest {
         assertEquals("Bauservice GmbH", enriched.getContractor().getName());
         assertEquals("contact@bauservice.example", enriched.getContractor().getEmail());
         verify(contractorRepository).findByIdOptional(contractorId);
+    }
+
+    @Test
+    void enrich_appointmentEvent_keepsOrganizationOfUnlinkedContractorAndPassesAppointment() {
+        UUID issueId = UUID.randomUUID();
+        UUID contractorId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+
+        ContractorEntity contractorEntity = new ContractorEntity();
+        contractorEntity.setId(contractorId);
+        contractorEntity.setName("Bauservice GmbH");
+        when(contractorRepository.findByIdOptional(contractorId)).thenReturn(Optional.of(contractorEntity));
+
+        AppointmentJson appointment = ImmutableAppointmentJson.builder()
+            .proposalId(UUID.randomUUID())
+            .status(AppointmentStatus.PROPOSED)
+            .build();
+        IssueEventJson event = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventType.APPOINTMENT_REQUESTED)
+            .issueId(issueId)
+            .issue(ImmutableIssueJson.builder().title("Heizung defekt").build())
+            .contractor(ImmutableContractorJson.builder().id(contractorId).organizationId(organizationId).build())
+            .appointment(appointment)
+            .build();
+
+        IssueEventJson enriched = controller.enrich(event);
+
+        assertEquals("Bauservice GmbH", enriched.getContractor().getName());
+        assertEquals(organizationId, enriched.getContractor().getOrganizationId());
+        assertEquals(appointment, enriched.getAppointment());
     }
 
     @Test
