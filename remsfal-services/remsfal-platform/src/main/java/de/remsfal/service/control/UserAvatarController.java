@@ -7,8 +7,12 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
+import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
+import jakarta.transaction.Transactional;
+import jakarta.transaction.Transactional.TxType;
 import jakarta.ws.rs.NotFoundException;
 
 import org.jboss.logging.Logger;
@@ -39,6 +43,9 @@ public class UserAvatarController {
 
     @Inject
     Event<UserEvent> userEvent;
+
+    @Inject
+    Event<AvatarCleanup> avatarCleanup;
 
     @Inject
     Logger logger;
@@ -76,16 +83,24 @@ public class UserAvatarController {
         return storage.downloadFile(key(entity.getAvatarKey(), size, "webp"));
     }
 
+    @Transactional(TxType.REQUIRES_NEW)
     public void deleteAvatar(final UserModel user) {
-        final String previousPrefix = QuarkusTransaction.requiringNew().call(() -> {
-            final UserEntity entity = lockUser(user.getId());
-            final String prefix = entity.getAvatarKey();
-            if (prefix != null) {
-                changeAvatar(user, entity, null);
-            }
-            return prefix;
-        });
-        deleteInactiveVariants(user.getId(), previousPrefix);
+        final UserEntity entity = lockUser(user.getId());
+        final String prefix = entity.getAvatarKey();
+        if (prefix != null) {
+            changeAvatar(user, entity, null);
+        }
+        deleteAvatarAfterCommit(prefix);
+    }
+
+    void deleteAvatarAfterCommit(final String prefix) {
+        if (prefix != null) {
+            avatarCleanup.fire(new AvatarCleanup(prefix));
+        }
+    }
+
+    void onAvatarCleanup(@Observes(during = TransactionPhase.AFTER_SUCCESS) final AvatarCleanup event) {
+        deleteVariants(event.prefix());
     }
 
     private UserEntity lockUser(final UUID userId) {
@@ -108,13 +123,22 @@ public class UserAvatarController {
             QuarkusTransaction.requiringNew().run(() -> {
                 final UserEntity entity = users.findById(userId, LockModeType.PESSIMISTIC_WRITE);
                 if (entity == null || !prefix.equals(entity.getAvatarKey())) {
-                    for (final int size : SIZES) {
-                        storage.deleteFile(key(prefix, size, "webp"));
-                    }
+                    deleteVariants(prefix);
                 }
             });
         } catch (RuntimeException failure) {
             logger.warnv(failure, "Could not remove inactive avatar variants at {0}", prefix);
+        }
+    }
+
+    private void deleteVariants(final String prefix) {
+        for (final int size : SIZES) {
+            final String objectKey = key(prefix, size, "webp");
+            try {
+                storage.deleteFile(objectKey);
+            } catch (RuntimeException failure) {
+                logger.warnv(failure, "Could not remove inactive avatar variant {0}", objectKey);
+            }
         }
     }
 
@@ -123,5 +147,8 @@ public class UserAvatarController {
     }
 
     private record AvatarChange(UserJson profile, String previousPrefix) {
+    }
+
+    record AvatarCleanup(String prefix) {
     }
 }

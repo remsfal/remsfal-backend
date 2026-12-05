@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -29,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.imageio.ImageIO;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status;
@@ -38,7 +41,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import de.remsfal.common.entity.storage.FileStorage;
+import de.remsfal.service.control.UserController;
 import de.remsfal.test.TestData;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;
 import io.restassured.http.Cookie;
@@ -46,13 +51,17 @@ import io.restassured.http.Cookie;
 @QuarkusTest
 class UserAvatarResourceTest extends AbstractResourceTest {
 
-    private static final String UPLOAD_PATH = "/api/v1/user/avatar";
+    private static final String ACCOUNT_PATH = "/api/v1/user";
+    private static final String UPLOAD_PATH = ACCOUNT_PATH + "/avatar";
     private static final String DOWNLOAD_PATH = "/api/v1/users/" + TestData.USER_ID + "/avatar";
     private static final List<Integer> SIZES = List.of(64, 128, 512);
     private static final String WEBP = "image/webp";
 
     @InjectSpy
     FileStorage storage;
+
+    @Inject
+    UserController userController;
 
     private final Set<String> uploadedPrefixes = new HashSet<>();
     private Cookie owner;
@@ -109,9 +118,44 @@ class UserAvatarResourceTest extends AbstractResourceTest {
             .when().delete(UPLOAD_PATH)
             .then().statusCode(Status.NO_CONTENT.getStatusCode());
         assertNull(activeAvatarKey());
+        assertAvatarObjectsRemoved(replacement);
         given().cookie(owner).queryParam("size", 128)
             .when().get(DOWNLOAD_PATH)
             .then().statusCode(Status.NOT_FOUND.getStatusCode());
+    }
+
+    @Test
+    void deleteUser_removesAllAvatarObjects() throws IOException {
+        final String prefix = uploadAvatar(createPng(Color.BLUE));
+
+        given().cookie(owner)
+            .when().delete(ACCOUNT_PATH)
+            .then().statusCode(Status.NO_CONTENT.getStatusCode());
+
+        final long remainingUsers = entityManager.createQuery(
+                "SELECT count(u) FROM UserEntity u WHERE u.id = :userId", Long.class)
+            .setParameter("userId", TestData.USER_ID)
+            .getSingleResult();
+        assertEquals(0, remainingUsers);
+        assertAvatarObjectsRemoved(prefix);
+    }
+
+    @Test
+    void deleteUser_rollbackKeepsAllAvatarObjects() throws IOException {
+        final String prefix = uploadAvatar(createPng(Color.BLUE));
+        final IllegalStateException rollback = new IllegalStateException("Roll back account deletion");
+
+        final IllegalStateException failure = assertThrows(IllegalStateException.class,
+            () -> QuarkusTransaction.requiringNew().run(() -> {
+                assertTrue(userController.deleteUser(ACTING_USER));
+                throw rollback;
+            }));
+
+        assertSame(rollback, failure);
+        assertEquals(prefix, activeAvatarKey());
+        for (int size : SIZES) {
+            assertTrue(storage.fileExists(objectKey(prefix, size)), "Missing avatar variant of size " + size);
+        }
     }
 
     @Test
@@ -183,6 +227,12 @@ class UserAvatarResourceTest extends AbstractResourceTest {
             .when().get(DOWNLOAD_PATH)
             .then().statusCode(Status.OK.getStatusCode()).contentType(WEBP)
             .extract().asByteArray();
+    }
+
+    private void assertAvatarObjectsRemoved(final String prefix) {
+        for (int size : SIZES) {
+            assertFalse(storage.fileExists(objectKey(prefix, size)), "Avatar variant still exists for size " + size);
+        }
     }
 
     private static String objectKey(final String prefix, final int size) {
