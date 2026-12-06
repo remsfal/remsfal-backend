@@ -1,0 +1,9 @@
+{#let buttonText?=contractor_button}
+{#let showDetails?=true}
+{#include base}
+    {#title}{quotation-request-created_title}{/title}
+    {#introduction}{quotation-request-created_introduction}{/introduction}
+    {#details}
+        {#include contractor-details-table /}
+    {/details}
+{/include}
