@@ -1,0 +1,37 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\HTWWS2026\\KomplexAnwendungSystem\\remsfal-backend\\remsfal-services\\remsfal-ticketing\\src\\main\\resources\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\HTWWS2026\\KomplexAnwendungSystem\\remsfal-backend\\remsfal-services\\remsfal-ticketing\\src\\main\\resources\\application.properties||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:application.properties||{8B382828-6202-11D1-8870-0000F87579D2}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "application.properties",
+              "DocumentMoniker": "D:\\HTWWS2026\\KomplexAnwendungSystem\\remsfal-backend\\remsfal-services\\remsfal-ticketing\\src\\main\\resources\\application.properties",
+              "RelativeDocumentMoniker": "application.properties",
+              "ToolTip": "D:\\HTWWS2026\\KomplexAnwendungSystem\\remsfal-backend\\remsfal-services\\remsfal-ticketing\\src\\main\\resources\\application.properties",
+              "RelativeToolTip": "application.properties",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
+              "WhenOpened": "2026-11-24T15:47:55.386Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

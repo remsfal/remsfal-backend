@@ -47,6 +47,7 @@ import de.remsfal.service.entity.dto.CommercialEntity;
 import de.remsfal.service.entity.dto.ContractorEntity;
 import de.remsfal.service.entity.dto.PropertyEntity;
 import de.remsfal.service.entity.dto.ProjectEntity;
+import de.remsfal.service.entity.dto.ProjectMembershipEntity;
 import de.remsfal.service.entity.dto.RentalAgreementEntity;
 import de.remsfal.service.entity.dto.SiteEntity;
 import de.remsfal.service.entity.dto.StorageEntity;
@@ -339,10 +340,18 @@ class IssueEventEnrichmentControllerTest {
         senderEntity.setLastName("Person");
         when(userRepository.findByIdOptional(senderId)).thenReturn(Optional.of(senderEntity));
 
+        final UUID recipientId = UUID.randomUUID();
+        final UserEntity recipient = new UserEntity();
+        recipient.setId(recipientId);
+        recipient.setEmail("recipient@example.com");
+        recipient.setLocale("de");
+        final ProjectMembershipEntity membership = new ProjectMembershipEntity();
+        membership.setUser(recipient);
+        membership.setRole(de.remsfal.core.model.project.ProjectMemberModel.MemberRole.MANAGER);
         ProjectEntity project = new ProjectEntity();
         project.setId(projectId);
         project.setTitle("Chat project");
-        project.setMembers(Set.of());
+        project.setMembers(Set.of(membership));
         when(projectRepository.findByIdOptional(projectId)).thenReturn(Optional.of(project));
 
         IssueJson issue = ImmutableIssueJson.builder()
@@ -352,7 +361,7 @@ class IssueEventEnrichmentControllerTest {
 
         de.remsfal.core.json.ticketing.ChatMessageJson chatMessage =
             de.remsfal.core.json.ticketing.ImmutableChatMessageJson.builder()
-                .message("Hi there")
+                .message("test 1")
                 .senderId(senderId)
                 .build();
 
@@ -361,6 +370,8 @@ class IssueEventEnrichmentControllerTest {
             .issueId(issueId)
             .issue(issue)
             .actingUser(ImmutableUserJson.builder().id(senderId).build())
+            .assignee(ImmutableUserJson.builder().id(recipientId).build())
+            .reporter(ImmutableUserJson.builder().id(UUID.randomUUID()).build())
             .chatMessage(chatMessage)
             .build();
 
@@ -369,7 +380,11 @@ class IssueEventEnrichmentControllerTest {
         assertNotNull(enriched.getActingUser());
         assertEquals("sender@example.com", enriched.getActingUser().getEmail());
         assertNotNull(enriched.getChatMessage());
-        assertEquals("Hi there", enriched.getChatMessage().getMessage());
+        assertEquals("test 1", enriched.getChatMessage().getMessage());
+        assertEquals(1, enriched.getChatRecipients().size());
+        assertEquals("recipient@example.com", enriched.getChatRecipients().getFirst().getEmail());
+        assertEquals("de", enriched.getChatRecipients().getFirst().getLocale());
+        assertEquals(frontendBaseUrl + "/projects/" + projectId + "/issues/" + issueId, enriched.getLink());
         verify(userRepository).findByIdOptional(senderId);
     }
 

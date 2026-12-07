@@ -1,5 +1,6 @@
 package de.remsfal.ticketing.boundary.eventing;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 
@@ -14,6 +15,7 @@ import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.ImmutableUserJson;
 import de.remsfal.core.json.ticketing.ChatMessageJson;
+import de.remsfal.core.json.ticketing.ImmutableChatMessageJson;
 import de.remsfal.core.json.ticketing.IssueJson;
 import de.remsfal.core.json.ticketing.OrderPlacementJson;
 import de.remsfal.core.json.ticketing.QuotationJson;
@@ -67,10 +69,22 @@ public class IssueEventProducer {
             logger.warn(SKIPPING_ISSUE_EVENT_BECAUSE_ISSUE_IS_NULL);
             return;
         }
+        final String text = chatMessage.getMessage();
+        final String excerpt = text != null && text.codePointCount(0, text.length()) > 300
+            ? text.substring(0, text.offsetByCodePoints(0, 300)) : text;
+        final ChatMessageJson preview = ImmutableChatMessageJson.copyOf(chatMessage).withMessage(excerpt);
         final IssueEventJson event = baseBuilder(IssueEventType.CHAT_MESSAGE_CREATED, issue, sender)
-            .chatMessage(chatMessage)
+            .chatMessage(preview)
             .build();
         emit(event);
+    }
+
+    public void sendChatViewed(final IssueModel issue, final UserModel viewer, final Instant viewedAt,
+        final Instant readThrough) {
+        emit(baseBuilder(IssueEventType.CHAT_VIEWED, issue, viewer)
+            .chatViewedAt(viewedAt)
+            .chatReadThrough(readThrough)
+            .build());
     }
 
     public void sendTimelineEntryCreated(final IssueModel issue, final TenantTimelineJson timelineEntry,

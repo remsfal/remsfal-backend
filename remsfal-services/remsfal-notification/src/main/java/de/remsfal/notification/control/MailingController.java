@@ -3,8 +3,12 @@ package de.remsfal.notification.control;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -14,6 +18,7 @@ import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
 import de.remsfal.core.json.organization.OrganizationJson;
 import de.remsfal.core.json.project.ProjectJson;
+import de.remsfal.core.json.ticketing.ChatMessageJson;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.notification.control.parameter.StatusColor;
 import io.quarkus.mailer.Mail;
@@ -72,6 +77,39 @@ public class MailingController {
     @Inject
     @Location("issue-assigned.html")
     Template issueAssigned;
+
+    @Inject
+    @Location("chat-message.html")
+    Template chatMessage;
+
+    public Uni<Void> sendChatMessageEmail(final String link, final List<ChatMessageJson> messages,
+        final UserJson recipient) {
+        final Locale locale = recipient.getLocale() == null
+            ? Locale.GERMAN : Locale.forLanguageTag(recipient.getLocale().replace('_', '-'));
+        final List<ChatEmailMessage> previews = messages.stream()
+            .map(message -> toChatEmailMessage(message, locale))
+            .toList();
+        final TemplateInstance instance = chatMessage
+            .data("language", locale.getLanguage())
+            .data("name", Objects.requireNonNullElse(recipient.getName(), ""))
+            .data("messages", previews)
+            .data("buttonLink", link);
+        final String subject = getSubject("chat-message", locale);
+        final String html = setTemplateProperties(instance, locale).render();
+        return sendWithAlias(Mail.withHtml(recipient.getEmail(), subject, html), "issues");
+    }
+
+    public record ChatEmailMessage(String authorName, String initials, String excerpt) { }
+
+    private ChatEmailMessage toChatEmailMessage(final ChatMessageJson message, final Locale locale) {
+        final String authorName = Objects.requireNonNullElse(message.getSenderName(), "");
+        final String initials = Arrays.stream(authorName.strip().split("\\s+"))
+            .filter(word -> !word.isEmpty())
+            .limit(2)
+            .map(word -> word.substring(0, word.offsetByCodePoints(0, 1)).toUpperCase(locale))
+            .collect(Collectors.joining());
+        return new ChatEmailMessage(authorName, initials, message.getMessage());
+    }
 
     public Uni<Void> sendWelcomeEmail(final UserModel recipient, final String link, final Locale locale) {
         logger.infov("Sending welcome email to {0}", recipient.getEmail());

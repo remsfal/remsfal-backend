@@ -2,6 +2,7 @@ package de.remsfal.notification.boundary.eventing;
 
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
+import de.remsfal.notification.control.ChatNotificationController;
 import de.remsfal.notification.control.EmailSettingsController;
 import de.remsfal.notification.control.MailingController;
 import io.smallrye.common.annotation.Blocking;
@@ -29,6 +30,9 @@ public class IssueEventConsumer {
     @Inject
     EmailSettingsController emailSettingsController;
 
+    @Inject
+    ChatNotificationController chatNotifications;
+
     @Blocking
     @Incoming(IssueEventJson.TOPIC_ENRICHED)
     public CompletionStage<Void> consumeIssueEvent(Message<IssueEventJson> msg) {
@@ -49,6 +53,14 @@ public class IssueEventConsumer {
                 break;
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
+                break;
+            case CHAT_MESSAGE_CREATED:
+                chatNotifications.enqueue(event);
+                processUni = Uni.createFrom().voidItem();
+                break;
+            case CHAT_VIEWED:
+                chatNotifications.recordView(event);
+                processUni = Uni.createFrom().voidItem();
                 break;
             default:
                 logger.warnv("Unhandled issue event type: {0} (issueId={1})",
