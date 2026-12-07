@@ -1,6 +1,7 @@
 package de.remsfal.notification.boundary.eventing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
@@ -103,6 +104,42 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
         assertTrue(germanMail.getHtml().contains("test 2 &lt;b&gt;text&lt;/b&gt;"));
         assertTrue(germanMail.getHtml().contains(link));
         assertEquals("New chat message", mailbox.getMessagesSentTo(english.getEmail()).getFirst().getSubject());
+    }
+
+    @Test
+    void chatEmailIncludesOnlyUnreadMessagesAfterRecipientLeavesChat() {
+        final UserJson author = chatUser("partial-read-author", "en");
+        final UserJson recipient = chatUser("partial-read-recipient", "en");
+        final UUID issueId = UUID.randomUUID();
+        final Instant sentAt = Instant.now();
+        final var first = ImmutableChatMessageJson.builder()
+            .messageId(UUID.randomUUID()).createdAt(sentAt).senderName("Anna Schmidt").message("test 1").build();
+        final var second = first.withMessageId(UUID.randomUUID()).withCreatedAt(sentAt.plusSeconds(5))
+            .withMessage("test 2");
+        final var created = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventJson.IssueEventType.CHAT_MESSAGE_CREATED)
+            .issueId(issueId).actingUser(author).link("http://localhost:5173/issues/" + issueId)
+            .addChatRecipients(recipient).chatMessage(first).build();
+        final var viewed = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventJson.IssueEventType.CHAT_VIEWED)
+            .issueId(issueId).actingUser(recipient)
+            .chatViewedAt(sentAt.plusSeconds(1)).chatReadThrough(first.getCreatedAt()).build();
+
+        mailbox.clear();
+        consumer.consumeIssueEvent(Message.of(created)).toCompletableFuture().join();
+        consumer.consumeIssueEvent(Message.of(viewed)).toCompletableFuture().join();
+        consumer.consumeIssueEvent(Message.of(viewed.withChatViewedAt(sentAt.plusSeconds(2))
+            .withChatReadThrough(null))).toCompletableFuture().join();
+        consumer.consumeIssueEvent(Message.of(created.withChatMessage(second))).toCompletableFuture().join();
+
+        chatNotifications.flushAt(sentAt.plusSeconds(30));
+        assertEquals(0, mailbox.getTotalMessagesSent());
+
+        chatNotifications.flushAt(sentAt.plus(Duration.ofMinutes(6)));
+        final var emails = mailbox.getMessagesSentTo(recipient.getEmail());
+        assertEquals(1, emails.size());
+        assertFalse(emails.getFirst().getHtml().contains("test 1"));
+        assertTrue(emails.getFirst().getHtml().contains("test 2"));
     }
 
     private static UserJson chatUser(final String name, final String language) {
