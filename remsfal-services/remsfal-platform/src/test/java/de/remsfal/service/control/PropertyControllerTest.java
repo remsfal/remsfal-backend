@@ -169,14 +169,14 @@ class PropertyControllerTest extends AbstractServiceTest {
     @Test
     void getProperty_SUCCESS_propertyRetrieved() {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO properties (id, project_id, title, land_registry, description, plot_area) VALUES (?,?,?,?,?,?)")
+            .createNativeStatement("INSERT INTO properties (id, project_id, title, land_registry, description, plot_area) VALUES (?,?,?,?,?,?)")
             .setParameter(1, TestData.PROPERTY_ID)
             .setParameter(2, TestData.PROJECT_ID)
             .setParameter(3, TestData.PROPERTY_TITLE)
             .setParameter(4, TestData.PROPERTY_LAND_REGISTRY)
             .setParameter(5, TestData.PROPERTY_DESCRIPTION)
             .setParameter(6, 22)
-            .executeUpdate());
+            .execute());
         
         final PropertyModel result = propertyController.getProperty(TestData.PROJECT_ID, TestData.PROPERTY_ID);
         
@@ -190,14 +190,14 @@ class PropertyControllerTest extends AbstractServiceTest {
     @Test
     void getProperty_FAILED_wrongProjectId() {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO properties (id, project_id, title, land_registry, description, plot_area) VALUES (?,?,?,?,?,?)")
+            .createNativeStatement("INSERT INTO properties (id, project_id, title, land_registry, description, plot_area) VALUES (?,?,?,?,?,?)")
             .setParameter(1, TestData.PROPERTY_ID)
             .setParameter(2, TestData.PROJECT_ID_1)
             .setParameter(3, TestData.PROPERTY_TITLE)
             .setParameter(4, TestData.PROPERTY_LAND_REGISTRY)
             .setParameter(5, TestData.PROPERTY_DESCRIPTION)
             .setParameter(6, 22)
-            .executeUpdate());
+            .execute());
         
         assertThrows(NotFoundException.class,
             () -> propertyController.getProperty(TestData.PROJECT_ID_2, TestData.PROPERTY_ID));

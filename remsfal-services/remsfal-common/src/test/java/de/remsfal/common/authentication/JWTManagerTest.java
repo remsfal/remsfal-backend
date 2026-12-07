@@ -1,6 +1,6 @@
 package de.remsfal.common.authentication;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.RSAKey;
 
@@ -199,7 +199,7 @@ class JWTManagerTest extends AbstractTest {
         try {
             String payloadB64 = jwt.split("\\.")[1];
             byte[] json = Base64.getUrlDecoder().decode(payloadB64);
-            ObjectMapper mapper = new ObjectMapper();
+            JsonMapper mapper = JsonMapper.builder().build();
 
             return mapper.readValue(json, Map.class);
         } catch (Exception e) {

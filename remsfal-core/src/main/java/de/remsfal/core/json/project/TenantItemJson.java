@@ -12,9 +12,7 @@ import java.util.stream.Stream;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.RentalUnitJson;
@@ -31,7 +29,6 @@ import de.remsfal.core.model.project.TenantModel;
 @ImmutableStyle
 @Schema(description = "A tenant item with rental units and active status for list views")
 @JsonDeserialize(as = ImmutableTenantItemJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class TenantItemJson {
 
     @Schema(description = "Unique identifier of the tenant", readOnly = true)

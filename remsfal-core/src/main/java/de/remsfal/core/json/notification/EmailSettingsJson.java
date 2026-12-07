@@ -2,9 +2,7 @@ package de.remsfal.core.json.notification;
 
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.notification.EmailSettingsModel;
@@ -21,7 +19,6 @@ import org.immutables.value.Value.Immutable;
 @ImmutableStyle
 @Schema(description = "Email preferences of the authenticated user")
 @JsonDeserialize(as = ImmutableEmailSettingsJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class EmailSettingsJson implements EmailSettingsModel {
 
     @Null

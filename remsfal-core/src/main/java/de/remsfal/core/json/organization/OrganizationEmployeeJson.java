@@ -1,8 +1,6 @@
 package de.remsfal.core.json.organization;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.OrganizationEmployeeModel;
@@ -24,7 +22,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "Employee information in context of an organization")
 @JsonDeserialize(as = ImmutableOrganizationEmployeeJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OrganizationEmployeeJson implements OrganizationEmployeeModel {
 
     @Null

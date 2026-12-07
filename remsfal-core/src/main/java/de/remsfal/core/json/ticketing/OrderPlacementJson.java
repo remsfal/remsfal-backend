@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.ticketing.OrderPlacementModel;
@@ -19,7 +17,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "An order placement created by a manager based on a quotation")
 @JsonDeserialize(as = ImmutableOrderPlacementJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OrderPlacementJson extends OrderProcessJson implements OrderPlacementModel {
 
     @Nullable

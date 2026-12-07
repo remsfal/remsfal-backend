@@ -4,9 +4,7 @@ import java.util.UUID;
 
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.AddressJson;
@@ -39,7 +37,6 @@ import jakarta.annotation.Nullable;
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableIssueEventJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public interface IssueEventJson extends EventHeaderJson {
 
     String TOPIC_BASIC = "issue-events-basic";

@@ -5,8 +5,6 @@ import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -19,6 +17,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A mocked Apple JWKS and a signer for tokens as issued by Sign in with Apple.
@@ -96,11 +95,7 @@ public final class AppleTestKeys {
     }
 
     private static String toJson(final Map<String, Object> events) {
-        try {
-            return new ObjectMapper().writeValueAsString(events);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
+        return JsonMapper.builder().build().writeValueAsString(events);
     }
 
 }

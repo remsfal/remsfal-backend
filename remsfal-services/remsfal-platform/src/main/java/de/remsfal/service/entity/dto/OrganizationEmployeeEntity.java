@@ -6,6 +6,7 @@ import de.remsfal.common.entity.MetaDataEntity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
@@ -26,8 +27,8 @@ import java.util.UUID;
 @NamedQuery(name = "OrganizationEmployeeEntity.findByOrganizationIdAndUserId",
     query = "SELECT o FROM OrganizationEmployeeEntity o " +
     "WHERE o.organization.id = :organizationId AND o.user.id = :userId")
-@NamedQuery(name = "OrganizationEmployeeEntity.removeByOrganizationIdAndUserId",
-    query = "DELETE FROM OrganizationEmployeeEntity o " +
+@NamedStatement(name = "OrganizationEmployeeEntity.removeByOrganizationIdAndUserId",
+    statement = "DELETE FROM OrganizationEmployeeEntity o " +
     "WHERE o.organization.id = :organizationId AND o.user.id = :userId")
 @Table(name = "organization_employees")
 public class OrganizationEmployeeEntity extends MetaDataEntity implements OrganizationEmployeeModel {

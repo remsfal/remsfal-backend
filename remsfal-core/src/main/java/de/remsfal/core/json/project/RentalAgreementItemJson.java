@@ -12,9 +12,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.RentalUnitJson;
@@ -30,7 +28,6 @@ import de.remsfal.core.model.project.RentModel;
 @ImmutableStyle
 @Schema(description = "A rental agreement item with aggregated rent information for list views")
 @JsonDeserialize(as = ImmutableRentalAgreementItemJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class RentalAgreementItemJson {
 
     @Schema(description = "Unique identifier of the rental agreement", readOnly = true)

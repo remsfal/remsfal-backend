@@ -5,9 +5,7 @@ import java.util.UUID;
 
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.UserJson;
@@ -16,7 +14,6 @@ import jakarta.annotation.Nullable;
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableUserEventJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public interface UserEventJson extends EventHeaderJson {
 
     String TOPIC = "user-events";

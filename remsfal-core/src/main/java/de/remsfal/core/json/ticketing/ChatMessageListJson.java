@@ -8,15 +8,12 @@ import de.remsfal.core.model.ticketing.ChatMessageModel;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 @Immutable
 @ImmutableStyle
 @Schema(description = "A list of internal issue chat messages")
 @JsonDeserialize(as = ImmutableChatMessageListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ChatMessageListJson {
     // Validation is not required, because it is read-only.
 

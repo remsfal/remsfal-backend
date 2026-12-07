@@ -9,9 +9,7 @@ import java.time.LocalDate;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.project.RentalAgreementKeysModel;
@@ -21,7 +19,6 @@ import de.remsfal.core.validation.PostValidation;
 @ImmutableStyle
 @Schema(description = "A key handover record for a rental agreement")
 @JsonDeserialize(as = ImmutableRentalAgreementKeysJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class RentalAgreementKeysJson implements RentalAgreementKeysModel {
 
     @NotNull(groups = PostValidation.class, message = "Amount of keys is required")

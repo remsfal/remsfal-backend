@@ -99,13 +99,13 @@ class UserResourceTest extends AbstractResourceTest {
     @Test
     void getUser_SUCCESS_userIsReturned() {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO users (id, email, authenticated_at, first_name, last_name) VALUES (?,?,?,?,?)")
+            .createNativeStatement("INSERT INTO users (id, email, authenticated_at, first_name, last_name) VALUES (?,?,?,?,?)")
             .setParameter(1, TestData.USER_ID)
             .setParameter(2, TestData.USER_EMAIL)
             .setParameter(3, new Date())
             .setParameter(4, TestData.USER_FIRST_NAME)
             .setParameter(5, TestData.USER_LAST_NAME)
-            .executeUpdate());
+            .execute());
         insertRefreshToken(TestData.USER_ID, UUID.randomUUID());
 
         given()
@@ -124,25 +124,25 @@ class UserResourceTest extends AbstractResourceTest {
     @Test
     void getUser_SUCCESS_verifiedAdditionalEmailsReturned() {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO users (id, email, authenticated_at) VALUES (?,?,?)")
+            .createNativeStatement("INSERT INTO users (id, email, authenticated_at) VALUES (?,?,?)")
             .setParameter(1, TestData.USER_ID)
             .setParameter(2, TestData.USER_EMAIL)
             .setParameter(3, new Date())
-            .executeUpdate());
-        runInTransaction(() -> entityManager.createNativeQuery(
+            .execute());
+        runInTransaction(() -> entityManager.createNativeStatement(
             "INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
             .setParameter(1, UUID.randomUUID())
             .setParameter(2, TestData.USER_ID)
             .setParameter(3, TestData.ALTERNATIVE_EMAIL_1)
             .setParameter(4, true)
-            .executeUpdate());
-        runInTransaction(() -> entityManager.createNativeQuery(
+            .execute());
+        runInTransaction(() -> entityManager.createNativeStatement(
             "INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
             .setParameter(1, UUID.randomUUID())
             .setParameter(2, TestData.USER_ID)
             .setParameter(3, TestData.ALTERNATIVE_EMAIL_2)
             .setParameter(4, false)
-            .executeUpdate());
+            .execute());
         insertRefreshToken(TestData.USER_ID, UUID.randomUUID());
 
         given()
@@ -294,13 +294,13 @@ class UserResourceTest extends AbstractResourceTest {
     @Test
     void metricGenerated_afterGetUser() {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO users (id, email, authenticated_at, first_name, last_name) VALUES (?,?,?,?,?)")
+            .createNativeStatement("INSERT INTO users (id, email, authenticated_at, first_name, last_name) VALUES (?,?,?,?,?)")
             .setParameter(1, TestData.USER_ID)
             .setParameter(2, TestData.USER_EMAIL)
             .setParameter(3, new Date())
             .setParameter(4, TestData.USER_FIRST_NAME)
             .setParameter(5, TestData.USER_LAST_NAME)
-            .executeUpdate());
+            .execute());
         insertRefreshToken(TestData.USER_ID, UUID.randomUUID());
 
         given()

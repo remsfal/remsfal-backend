@@ -183,10 +183,10 @@ class TenantResourceTest extends AbstractResourceTest {
     void getTenants_SUCCESS_tenantIsInactive() {
         // Update the agreement to have an end date in the past
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE rental_agreements SET end_of_rental = ? WHERE id = ?")
+            .createNativeStatement("UPDATE rental_agreements SET end_of_rental = ? WHERE id = ?")
             .setParameter(1, LocalDate.parse("2020-12-31"))
             .setParameter(2, TestData.AGREEMENT_ID_1)
-            .executeUpdate());
+            .execute());
 
         given()
             .when()
@@ -201,10 +201,10 @@ class TenantResourceTest extends AbstractResourceTest {
     void getTenants_SUCCESS_tenantIsActiveWithFutureEndDate() {
         // Update the agreement to have an end date in the future
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE rental_agreements SET end_of_rental = ? WHERE id = ?")
+            .createNativeStatement("UPDATE rental_agreements SET end_of_rental = ? WHERE id = ?")
             .setParameter(1, LocalDate.now().plusMonths(6))
             .setParameter(2, TestData.AGREEMENT_ID_1)
-            .executeUpdate());
+            .execute());
 
         given()
             .when()
@@ -303,12 +303,12 @@ class TenantResourceTest extends AbstractResourceTest {
     void getTenants_SUCCESS_phoneNumbersAreIncluded() {
         // Update tenant with phone numbers
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE tenants SET mobile_phone_number = ?, business_phone_number = ?, private_phone_number = ? WHERE id = ?")
+            .createNativeStatement("UPDATE tenants SET mobile_phone_number = ?, business_phone_number = ?, private_phone_number = ? WHERE id = ?")
             .setParameter(1, "+491701112233")
             .setParameter(2, "+493012345678")
             .setParameter(3, "+491709876543")
             .setParameter(4, TestData.TENANT_ID_1)
-            .executeUpdate());
+            .execute());
 
         given()
             .when()

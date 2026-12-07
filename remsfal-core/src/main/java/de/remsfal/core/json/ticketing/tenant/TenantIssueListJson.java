@@ -8,9 +8,7 @@ import de.remsfal.core.model.ticketing.IssueModel;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import jakarta.annotation.Nullable;
 
@@ -21,7 +19,6 @@ import jakarta.annotation.Nullable;
 @ImmutableStyle
 @Schema(description = "A cursor-paginated list of issues visible to a tenant")
 @JsonDeserialize(as = ImmutableTenantIssueListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class TenantIssueListJson {
     // Validation is not required, because it is read-only.
 

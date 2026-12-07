@@ -413,10 +413,10 @@ class ManagingOrganizationResourceTest extends AbstractResourceTest {
 
     private void setManagingOrganization(final UUID projectId, final UUID organizationId) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE projects SET managing_organization_id = ? WHERE id = ?")
+            .createNativeStatement("UPDATE projects SET managing_organization_id = ? WHERE id = ?")
             .setParameter(1, organizationId)
             .setParameter(2, projectId)
-            .executeUpdate());
+            .execute());
     }
 
     private long countOrganizations(final UUID organizationId) {

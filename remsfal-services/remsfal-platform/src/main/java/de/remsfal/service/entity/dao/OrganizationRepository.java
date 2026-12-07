@@ -57,10 +57,10 @@ public class OrganizationRepository extends AbstractRepository<OrganizationEntit
 
     public void deleteOrganizationEmployeesByOrganizationIdAndUserId(UUID organizationId, UUID userId) {
         getEntityManager()
-            .createNamedQuery("OrganizationEmployeeEntity.removeByOrganizationIdAndUserId")
+            .createNamedStatement("OrganizationEmployeeEntity.removeByOrganizationIdAndUserId")
             .setParameter(PARAM_ORGANIZATION_ID, organizationId)
             .setParameter(PARAM_USER_ID, userId)
-            .executeUpdate();
+            .execute();
     }
 
     public OrganizationEmployeeEntity merge(OrganizationEmployeeEntity entity) {

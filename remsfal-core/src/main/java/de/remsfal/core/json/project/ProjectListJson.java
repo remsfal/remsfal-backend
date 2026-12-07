@@ -10,9 +10,7 @@ import de.remsfal.core.model.project.ProjectModel;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 
@@ -23,7 +21,6 @@ import de.remsfal.core.ImmutableStyle;
 @ImmutableStyle
 @Schema(description = "A list of projects")
 @JsonDeserialize(as = ImmutableProjectListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ProjectListJson {
 
     @Schema(description = "Index of the first element in projects list of total available entries, starting at 1",

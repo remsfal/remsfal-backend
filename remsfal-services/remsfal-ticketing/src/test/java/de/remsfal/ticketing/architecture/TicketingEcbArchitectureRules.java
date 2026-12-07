@@ -44,7 +44,8 @@ public final class TicketingEcbArchitectureRules {
             "org.eclipse.microprofile..",
             "io.smallrye..",
             "org.jboss.resteasy..",
-            "com.fasterxml.jackson.."
+            "com.fasterxml.jackson..",
+            "tools.jackson.."
     };
 
     /**

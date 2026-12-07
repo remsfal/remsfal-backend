@@ -1,8 +1,6 @@
 package de.remsfal.core.json.organization;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.AddressJson;
@@ -20,7 +18,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "A project in which a contractor organization is registered, with its billing data")
 @JsonDeserialize(as = ImmutableClientProjectJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ClientProjectJson {
 
     @NotNull

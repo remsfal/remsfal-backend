@@ -14,9 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.project.RentalAgreementModel;
@@ -33,7 +31,6 @@ import de.remsfal.core.validation.PostValidation;
 @ImmutableStyle
 @Schema(description = "A rental agreement for rentable units")
 @JsonDeserialize(as = ImmutableRentalAgreementJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 @AtLeastOneRentUnit(groups = PostValidation.class)
 @NoRentsOnPatch(groups = PatchValidation.class)
 public abstract class RentalAgreementJson implements RentalAgreementModel {

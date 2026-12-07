@@ -8,9 +8,7 @@ import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotBlank;
@@ -25,7 +23,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "A request from a contractor to a tenant about an issue")
 @JsonDeserialize(as = ImmutableIssueRequestJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class IssueRequestJson implements IssueRequestModel {
 
     @Null

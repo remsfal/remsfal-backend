@@ -14,9 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.ContractorJson;
@@ -37,7 +35,6 @@ import de.remsfal.core.validation.NullOrNotBlank;
 @ImmutableStyle
 @Schema(description = "An issue, as visible to the tenant who reported it or is affected by it")
 @JsonDeserialize(as = ImmutableTenantIssueJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class TenantIssueJson implements IssueModel {
 
     @Null

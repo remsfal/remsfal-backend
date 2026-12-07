@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.ticketing.MessagePurpose;
@@ -18,7 +16,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class AbstractTimelineJson implements TimelineModel {
 
     @Null

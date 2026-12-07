@@ -1,8 +1,6 @@
 package de.remsfal.core.json.project;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import de.remsfal.core.ImmutableStyle;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value;
@@ -16,7 +14,6 @@ import java.util.List;
 @ImmutableStyle
 @Schema(description = "List of organizations assigned to a project")
 @JsonDeserialize(as = ImmutableOrganizationMemberListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OrganizationMemberListJson {
 
     public abstract List<OrganizationMemberJson> getOrganizations();

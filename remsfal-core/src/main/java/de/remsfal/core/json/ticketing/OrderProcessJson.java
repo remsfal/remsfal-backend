@@ -1,7 +1,5 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 import de.remsfal.core.model.ticketing.OrderProcessModel;
 import jakarta.annotation.Nullable;
@@ -14,7 +12,6 @@ import java.util.UUID;
 /**
  * @author Alexander Stanik [alexander.stanik@htw-berlin.de]
  */
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OrderProcessJson implements OrderProcessModel {
 
     @Nullable

@@ -8,9 +8,7 @@ import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Null;
@@ -22,7 +20,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "A contractor timeline entry")
 @JsonDeserialize(as = ImmutableContractorTimelineJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ContractorTimelineJson extends AbstractTimelineJson implements ContractorTimelineModel {
 
     @Nullable

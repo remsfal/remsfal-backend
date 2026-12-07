@@ -19,18 +19,18 @@ class EmailLoginControllerTest extends AbstractServiceTest {
 
     private void insertCode(final String expiresAt, final String usedAt) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO email_login_codes (id, email, code_hash, code_salt, expires_at, used_at) "
+            .createNativeStatement("INSERT INTO email_login_codes (id, email, code_hash, code_salt, expires_at, used_at) "
                 + "VALUES (?, 'cleanup@example.com', 'hash', 'salt', " + expiresAt + ", " + usedAt + ")")
             .setParameter(1, UUID.randomUUID())
-            .executeUpdate());
+            .execute());
     }
 
     private void insertAttempt(final String createdAt) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO email_login_attempts (id, email, ip_address, type, result, created_at) "
+            .createNativeStatement("INSERT INTO email_login_attempts (id, email, ip_address, type, result, created_at) "
                 + "VALUES (?, 'cleanup@example.com', '127.0.0.1', 'REQUEST', 'SENT', " + createdAt + ")")
             .setParameter(1, UUID.randomUUID())
-            .executeUpdate());
+            .execute());
     }
 
     private long count(final String entity) {

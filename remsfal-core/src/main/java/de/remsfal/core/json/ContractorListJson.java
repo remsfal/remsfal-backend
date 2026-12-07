@@ -8,15 +8,12 @@ import de.remsfal.core.model.ContractorModel;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 @Immutable
 @ImmutableStyle
 @Schema(description = "A list of contractors")
 @JsonDeserialize(as = ImmutableContractorListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ContractorListJson {
 
     @Schema(description = "Index of the first element", readOnly = true)

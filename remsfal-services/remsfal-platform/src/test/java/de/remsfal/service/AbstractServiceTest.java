@@ -40,14 +40,14 @@ public abstract class AbstractServiceTest extends AbstractTest {
     @BeforeEach
     void cleanDB() {
         runInTransaction(() -> {
-            entityManager.createQuery("DELETE FROM ProjectOrganizationEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM ProjectEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM OrganizationEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM UserAuthenticationEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM UserEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM AddressEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM EmailLoginCodeEntity").executeUpdate();
-            entityManager.createQuery("DELETE FROM EmailLoginAttemptEntity").executeUpdate();
+            entityManager.createStatement("DELETE FROM ProjectOrganizationEntity").execute();
+            entityManager.createStatement("DELETE FROM ProjectEntity").execute();
+            entityManager.createStatement("DELETE FROM OrganizationEntity").execute();
+            entityManager.createStatement("DELETE FROM UserAuthenticationEntity").execute();
+            entityManager.createStatement("DELETE FROM UserEntity").execute();
+            entityManager.createStatement("DELETE FROM AddressEntity").execute();
+            entityManager.createStatement("DELETE FROM EmailLoginCodeEntity").execute();
+            entityManager.createStatement("DELETE FROM EmailLoginAttemptEntity").execute();
         });
     }
 
@@ -219,14 +219,14 @@ public abstract class AbstractServiceTest extends AbstractTest {
 
     protected void insertAddress(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO addresses (id, street, city, province, zip, country) VALUES (?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO addresses (id, street, city, province, zip, country) VALUES (?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
                 .setParameter(4, params[3])
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
-                .executeUpdate());
+                .execute());
     }
 
     /**
@@ -235,13 +235,13 @@ public abstract class AbstractServiceTest extends AbstractTest {
      */
     protected void insertUser(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO users (id, email, first_name, last_name, address_id) VALUES (?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO users (id, email, first_name, last_name, address_id) VALUES (?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[2])
                 .setParameter(3, params[3])
                 .setParameter(4, params[4])
                 .setParameter(5, params[5])
-                .executeUpdate());
+                .execute());
         if (params[1] != null) {
             insertUserIdentity(params[0], "GOOGLE", params[1], params[2]);
         }
@@ -249,22 +249,22 @@ public abstract class AbstractServiceTest extends AbstractTest {
 
     protected void insertUserIdentity(Object userId, String provider, Object subject, Object email) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO user_identities (id, user_id, provider, subject, email) VALUES (?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO user_identities (id, user_id, provider, subject, email) VALUES (?,?,?,?,?)")
                 .setParameter(1, UUID.randomUUID())
                 .setParameter(2, userId)
                 .setParameter(3, provider)
                 .setParameter(4, subject)
                 .setParameter(5, email)
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertRentalAgreement(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO rental_agreements (id, project_id, start_of_rental) VALUES (?,?,?)")
+                .createNativeStatement("INSERT INTO rental_agreements (id, project_id, start_of_rental) VALUES (?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, LocalDate.parse("2021-01-01"))
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertTenant(UUID tenantId, UUID agreementId, UUID projectId, Object... params) {
@@ -272,80 +272,80 @@ public abstract class AbstractServiceTest extends AbstractTest {
         runInTransaction(() -> {
             if (params.length == 4) {
                 entityManager
-                    .createNativeQuery("INSERT INTO tenants (id, project_id, user_id, first_name, last_name, email) VALUES (?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO tenants (id, project_id, user_id, first_name, last_name, email) VALUES (?,?,?,?,?,?)")
                     .setParameter(1, tenantId)
                     .setParameter(2, projectId)
                     .setParameter(3, params[0])
                     .setParameter(4, params[1])
                     .setParameter(5, params[2])
                     .setParameter(6, params[3])
-                    .executeUpdate();
+                    .execute();
             } else if (params.length == 3) {
                 entityManager
-                    .createNativeQuery("INSERT INTO tenants (id, project_id, first_name, last_name, email) VALUES (?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO tenants (id, project_id, first_name, last_name, email) VALUES (?,?,?,?,?)")
                     .setParameter(1, tenantId)
                     .setParameter(2, projectId)
                     .setParameter(3, params[0])
                     .setParameter(4, params[1])
                     .setParameter(5, params[2])
-                    .executeUpdate();
+                    .execute();
             } else if (params.length == 2) {
                 entityManager
-                    .createNativeQuery("INSERT INTO tenants (id, project_id, first_name, last_name) VALUES (?,?,?,?)")
+                    .createNativeStatement("INSERT INTO tenants (id, project_id, first_name, last_name) VALUES (?,?,?,?)")
                     .setParameter(1, tenantId)
                     .setParameter(2, projectId)
                     .setParameter(3, params[0])
                     .setParameter(4, params[1])
-                    .executeUpdate();
+                    .execute();
             } else {
                 throw new IllegalArgumentException("insertTenant requires 2, 3 or 4 parameters");
             }
             entityManager
-                .createNativeQuery("INSERT INTO rental_agreement_tenants (rental_agreement_id, tenant_id) VALUES (?,?)")
+                .createNativeStatement("INSERT INTO rental_agreement_tenants (rental_agreement_id, tenant_id) VALUES (?,?)")
                 .setParameter(1, agreementId)
                 .setParameter(2, tenantId)
-                .executeUpdate();
+                .execute();
         });
     }
 
     protected void insertRefreshToken(UUID userId, UUID tockenId) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO user_authentications (user_id, refresh_token_id) VALUES (?,?)")
+            .createNativeStatement("INSERT INTO user_authentications (user_id, refresh_token_id) VALUES (?,?)")
             .setParameter(1, userId)
             .setParameter(2, tockenId)
-            .executeUpdate());
+            .execute());
     }
 
     protected void insertProject(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO projects (id, title) VALUES (?,?)")
+                .createNativeStatement("INSERT INTO projects (id, title) VALUES (?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
-                .executeUpdate());
+                .execute());
     }
 
     protected void updateProjectBilling(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("UPDATE projects SET owner = ?, care_of = ?, billing_address_id = ? WHERE id = ?")
+                .createNativeStatement("UPDATE projects SET owner = ?, care_of = ?, billing_address_id = ? WHERE id = ?")
                 .setParameter(1, params[1])
                 .setParameter(2, params[2])
                 .setParameter(3, params[3])
                 .setParameter(4, params[0])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertProjectMember(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO project_memberships (project_id, user_id, member_role) VALUES (?,?,?)")
+                .createNativeStatement("INSERT INTO project_memberships (project_id, user_id, member_role) VALUES (?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertProperty(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO properties (id, project_id, title, location, description, "
+                .createNativeStatement("INSERT INTO properties (id, project_id, title, location, description, "
                     + "land_registry, cadastral_district, sheet_number, plot_number, cadastral_section, "
                     + "plot, economy_type, plot_area) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
@@ -361,12 +361,12 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(11, params[10])
                 .setParameter(12, params[11])
                 .setParameter(13, params[12])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertSite(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO sites (id, project_id, property_id, title, address_id, description, outdoor_area) VALUES (?,?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO sites (id, project_id, property_id, title, address_id, description, outdoor_area) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
@@ -374,12 +374,12 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertBuilding(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO buildings (id, project_id, property_id, title, description, "
+                .createNativeStatement("INSERT INTO buildings (id, project_id, property_id, title, description, "
                     + "GROSS_FLOOR_AREA, NET_FLOOR_AREA, CONSTRUCTION_FLOOR_AREA, LIVING_SPACE, USABLE_SPACE, "
                     + "HEATING_SPACE, ADDRESS_ID) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
@@ -394,12 +394,12 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(10, params[9])
                 .setParameter(11, params[10])
                 .setParameter(12, params[11])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertApartment(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO apartments (id, project_id, building_id, title, location, description, living_space, usable_space, heating_space) VALUES (?,?,?,?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO apartments (id, project_id, building_id, title, location, description, living_space, usable_space, heating_space) VALUES (?,?,?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
@@ -409,12 +409,12 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(7, params[6])
                 .setParameter(8, params[7])
                 .setParameter(9, params[8])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertStorage(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO storages (id, project_id, building_id, title, location, description, usable_space) VALUES (?,?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO storages (id, project_id, building_id, title, location, description, usable_space) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
@@ -422,12 +422,12 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertCommercial(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO commercials (id, project_id, building_id, title, location, "
+                .createNativeStatement("INSERT INTO commercials (id, project_id, building_id, title, location, "
                     + "description, net_floor_area, usable_floor_area, technical_service_area, TRAFFIC_AREA, "
                     + "HEATING_SPACE) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
@@ -441,48 +441,48 @@ public abstract class AbstractServiceTest extends AbstractTest {
                 .setParameter(9, params[8])
                 .setParameter(10, params[9])
                 .setParameter(11, params[10])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertOrganization(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO organizations (id, name, phone, email, trade, address_id) VALUES (?,?,?,?,?, ?)")
+                .createNativeStatement("INSERT INTO organizations (id, name, phone, email, trade, address_id) VALUES (?,?,?,?,?, ?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
                 .setParameter(4, params[3])
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertEmployee(Object... params) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO organization_employees (organization_id, employee_id, employee_role) VALUES (?,?,?)")
+            .createNativeStatement("INSERT INTO organization_employees (organization_id, employee_id, employee_role) VALUES (?,?,?)")
             .setParameter(1, params[0])
             .setParameter(2, params[1])
             .setParameter(3, params[2])
-            .executeUpdate());
+            .execute());
     }
 
     protected void insertProjectOrganization(Object... params) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO project_organizations (project_id, organization_id, organization_role) VALUES (?,?,?)")
+            .createNativeStatement("INSERT INTO project_organizations (project_id, organization_id, organization_role) VALUES (?,?,?)")
             .setParameter(1, params[0])
             .setParameter(2, params[1])
             .setParameter(3, params[2])
-            .executeUpdate());
+            .execute());
     }
 
     protected void insertContractor(Object... params) {
         runInTransaction(() -> entityManager
-            .createNativeQuery(
+            .createNativeStatement(
                 "INSERT INTO contractors (id, project_id, name, organization_id) VALUES (?,?,?,?)")
             .setParameter(1, params[0])
             .setParameter(2, params[1])
             .setParameter(3, params[2])
             .setParameter(4, params[3])
-            .executeUpdate());
+            .execute());
     }
 
     /**
@@ -493,7 +493,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
         runInTransaction(() -> {
             if (params.length == 8) {
                 entityManager
-                    .createNativeQuery("INSERT INTO apartment_rents (apartment_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO apartment_rents (apartment_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -502,10 +502,10 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
                     .setParameter(8, params[7])
-                    .executeUpdate();
+                    .execute();
             } else if (params.length == 7) {
                 entityManager
-                    .createNativeQuery("INSERT INTO apartment_rents (apartment_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO apartment_rents (apartment_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -513,7 +513,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(5, params[4])
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
-                    .executeUpdate();
+                    .execute();
             } else {
                 throw new IllegalArgumentException("insertApartmentRent requires 7 or 8 parameters");
             }
@@ -528,7 +528,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
         runInTransaction(() -> {
             if (params.length == 8) {
                 entityManager
-                    .createNativeQuery("INSERT INTO property_rents (property_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO property_rents (property_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -537,10 +537,10 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
                     .setParameter(8, params[7])
-                    .executeUpdate();
+                    .execute();
             } else if (params.length == 7) {
                 entityManager
-                    .createNativeQuery("INSERT INTO property_rents (property_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO property_rents (property_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -548,7 +548,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(5, params[4])
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
-                    .executeUpdate();
+                    .execute();
             } else {
                 throw new IllegalArgumentException("insertPropertyRent requires 7 or 8 parameters");
             }
@@ -563,7 +563,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
         runInTransaction(() -> {
             if (params.length == 8) {
                 entityManager
-                    .createNativeQuery("INSERT INTO site_rents (site_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO site_rents (site_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment, last_payment) VALUES (?,?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -572,10 +572,10 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
                     .setParameter(8, params[7])
-                    .executeUpdate();
+                    .execute();
             } else if (params.length == 7) {
                 entityManager
-                    .createNativeQuery("INSERT INTO site_rents (site_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
+                    .createNativeStatement("INSERT INTO site_rents (site_id, agreement_id, first_payment, billing_cycle, basic_rent, operating_costs_prepayment, heating_costs_prepayment) VALUES (?,?,?,?,?,?,?)")
                     .setParameter(1, params[0])
                     .setParameter(2, params[1])
                     .setParameter(3, params[2])
@@ -583,7 +583,7 @@ public abstract class AbstractServiceTest extends AbstractTest {
                     .setParameter(5, params[4])
                     .setParameter(6, params[5])
                     .setParameter(7, params[6])
-                    .executeUpdate();
+                    .execute();
             } else {
                 throw new IllegalArgumentException("insertSiteRent requires 7 or 8 parameters");
             }

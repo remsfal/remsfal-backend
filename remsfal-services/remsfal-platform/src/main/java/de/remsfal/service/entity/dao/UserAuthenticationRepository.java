@@ -24,10 +24,10 @@ public class UserAuthenticationRepository extends AbstractRepository<UserAuthent
 
     public void updateRefreshTokenId(final UUID userId, final UUID refreshToken) {
         getEntityManager()
-            .createNamedQuery("UserAuthenticationEntity.updateRefreshTokenId")
+            .createNamedStatement("UserAuthenticationEntity.updateRefreshTokenId")
             .setParameter("refreshTokenId", refreshToken)
             .setParameter(PARAM_USER_ID, userId)
-            .executeUpdate();
+            .execute();
     }
 
     public void deleteByUserId(final UUID userId) {

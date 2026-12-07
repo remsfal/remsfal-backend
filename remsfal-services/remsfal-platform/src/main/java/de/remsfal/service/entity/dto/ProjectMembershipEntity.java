@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 import de.remsfal.core.model.project.ProjectMemberModel;
 import de.remsfal.service.entity.dto.embeddable.ProjectMembershipKey;
@@ -27,8 +28,8 @@ import de.remsfal.common.entity.MetaDataEntity;
     query = "SELECT m FROM ProjectMembershipEntity m WHERE m.project.id = :projectId AND m.user.id = :userId")
 @NamedQuery(name = "ProjectMembershipEntity.countByUserId",
     query = "SELECT count(m) FROM ProjectMembershipEntity m WHERE m.user.id = :userId")
-@NamedQuery(name = "ProjectMembershipEntity.removeByProjectIdAndUserId",
-    query = "DELETE FROM ProjectMembershipEntity m WHERE m.project.id = :projectId AND m.user.id = :userId")
+@NamedStatement(name = "ProjectMembershipEntity.removeByProjectIdAndUserId",
+    statement = "DELETE FROM ProjectMembershipEntity m WHERE m.project.id = :projectId AND m.user.id = :userId")
 @Table(name = "project_memberships")
 public class ProjectMembershipEntity extends MetaDataEntity implements ProjectMemberModel {
 

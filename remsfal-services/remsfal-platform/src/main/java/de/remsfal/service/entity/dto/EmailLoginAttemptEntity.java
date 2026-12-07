@@ -6,7 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 
 import de.remsfal.service.entity.dto.superclass.AbstractEntity;
@@ -15,8 +15,8 @@ import de.remsfal.service.entity.dto.superclass.AbstractEntity;
  * A logged attempt of the passwordless email login, used for rate limiting and abuse detection. Attempts are
  * deleted after the configured retention period.
  */
-@NamedQuery(name = "EmailLoginAttemptEntity.deleteOlderThan",
-    query = "delete from EmailLoginAttemptEntity attempt where attempt.createdAt < :timestamp")
+@NamedStatement(name = "EmailLoginAttemptEntity.deleteOlderThan",
+    statement = "delete from EmailLoginAttemptEntity attempt where attempt.createdAt < :timestamp")
 @Entity
 @Table(name = "email_login_attempts")
 public class EmailLoginAttemptEntity extends AbstractEntity {

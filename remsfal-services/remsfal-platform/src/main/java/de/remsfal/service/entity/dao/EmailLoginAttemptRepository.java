@@ -45,9 +45,9 @@ public class EmailLoginAttemptRepository extends AbstractRepository<EmailLoginAt
 
     @Transactional
     public int deleteOlderThan(final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("EmailLoginAttemptEntity.deleteOlderThan")
+        return getEntityManager().createNamedStatement("EmailLoginAttemptEntity.deleteOlderThan")
             .setParameter("timestamp", timestamp)
-            .executeUpdate();
+            .execute();
     }
 
 }

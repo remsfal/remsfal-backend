@@ -7,9 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Null;
@@ -20,7 +18,6 @@ import java.util.List;
 @ImmutableStyle
 @Schema(description = "An issue timeline entry")
 @JsonDeserialize(as = ImmutableTenantTimelineJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class TenantTimelineJson extends AbstractTimelineJson {
 
     @Null
