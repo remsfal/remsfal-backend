@@ -181,12 +181,12 @@ class AuthenticationResourceEmailLoginTest extends AbstractResourceTest {
         setupTestUsers();
         final String additionalEmail = "additional@example.com";
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
+            .createNativeStatement("INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
             .setParameter(1, UUID.randomUUID())
             .setParameter(2, TestData.USER_ID_1)
             .setParameter(3, additionalEmail)
             .setParameter(4, true)
-            .executeUpdate());
+            .execute());
         final String code = requestAndCaptureCode(additionalEmail);
 
         startSession(additionalEmail, code)
@@ -264,8 +264,8 @@ class AuthenticationResourceEmailLoginTest extends AbstractResourceTest {
         final String email = "expired@example.com";
         final String code = requestAndCaptureCode(email);
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE email_login_codes SET expires_at = now() - interval '1 minute'")
-            .executeUpdate());
+            .createNativeStatement("UPDATE email_login_codes SET expires_at = now() - interval '1 minute'")
+            .execute());
 
         startSession(email, code)
             .statusCode(Status.UNAUTHORIZED.getStatusCode());

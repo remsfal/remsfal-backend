@@ -4,9 +4,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Derived;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.RentalUnitJson;
@@ -19,7 +17,6 @@ import de.remsfal.core.model.project.ApartmentModel;
 @ImmutableStyle
 @Schema(description = "An apartment inside a building according to WoFIV")
 @JsonDeserialize(as = ImmutableApartmentJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ApartmentJson extends RentalUnitJson implements ApartmentModel {
 
     @Derived

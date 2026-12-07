@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.UserJson;
@@ -23,7 +21,6 @@ import java.util.UUID;
 @ImmutableStyle
 @Schema(description = "A request for quotation sent to a contractor")
 @JsonDeserialize(as = ImmutableQuotationRequestJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class QuotationRequestJson extends OrderProcessJson implements QuotationRequestModel {
 
     @Nullable

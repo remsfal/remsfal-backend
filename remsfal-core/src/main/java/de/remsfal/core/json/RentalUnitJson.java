@@ -8,8 +8,6 @@ import java.util.UUID;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 import de.remsfal.core.model.RentalUnitModel;
 import de.remsfal.core.validation.PostValidation;
@@ -19,7 +17,6 @@ import de.remsfal.core.validation.Title;
  * @author Alexander Stanik [alexander.stanik@htw-berlin.de]
  */
 @Schema(description = "A general rental unit")
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class RentalUnitJson implements RentalUnitModel {
 
     @Null

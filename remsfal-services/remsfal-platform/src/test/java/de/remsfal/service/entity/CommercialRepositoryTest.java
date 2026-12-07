@@ -37,10 +37,10 @@ class CommercialRepositoryTest extends AbstractServiceTest {
     @BeforeEach
     public void setupCommercials() {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO projects (id, title) VALUES (?, ?)")
+                .createNativeStatement("INSERT INTO projects (id, title) VALUES (?, ?)")
                 .setParameter(1, TestData.PROJECT_ID)
                 .setParameter(2, TestData.PROJECT_TITLE)
-                .executeUpdate());
+                .execute());
         propertyId = propertyController
                 .createProperty(ACTING_USER, TestData.PROJECT_ID, TestData.propertyBuilder().build())
                 .getId();
@@ -54,12 +54,12 @@ class CommercialRepositoryTest extends AbstractServiceTest {
                 .getId();
         assertNotNull(buildingId);
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO commercials (id, project_id, building_id, title) VALUES (?, ?, ?, ?)")
+                .createNativeStatement("INSERT INTO commercials (id, project_id, building_id, title) VALUES (?, ?, ?, ?)")
                 .setParameter(1, TestData.COMMERCIAL_ID)
                 .setParameter(2, TestData.PROJECT_ID)
                 .setParameter(3, buildingId)
                 .setParameter(4, TestData.COMMERCIAL_TITLE)
-                .executeUpdate());
+                .execute());
     }
 
     @Test

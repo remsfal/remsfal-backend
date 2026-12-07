@@ -38,10 +38,10 @@ public class ProjectOrganizationRepository extends AbstractRepository<ProjectOrg
 
     public boolean removeByProjectIdAndOrganizationId(final UUID projectId, final UUID organizationId) {
         return getEntityManager()
-            .createNamedQuery("ProjectOrganizationEntity.removeByProjectIdAndOrganizationId")
+            .createNamedStatement("ProjectOrganizationEntity.removeByProjectIdAndOrganizationId")
             .setParameter(PARAM_PROJECT_ID, projectId)
             .setParameter(PARAM_ORGANIZATION_ID, organizationId)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     public ProjectOrganizationEntity merge(final ProjectOrganizationEntity entity) {

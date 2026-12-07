@@ -27,17 +27,17 @@ public class UserRepository extends AbstractRepository<UserEntity> {
     }
 
     public boolean remove(final UUID userId) {
-        return getEntityManager().createNamedQuery("UserEntity.deleteById")
+        return getEntityManager().createNamedStatement("UserEntity.deleteById")
             .setParameter("id", userId)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     @Transactional
     public boolean updateAuthenticatedAt(final UUID userId, final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("UserEntity.updateAuthenticatedAt")
+        return getEntityManager().createNamedStatement("UserEntity.updateAuthenticatedAt")
             .setParameter("timestamp", timestamp)
             .setParameter(PARAM_ID, userId)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
 }

@@ -1,9 +1,8 @@
 package de.remsfal.ticketing.entity.dto;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import de.remsfal.common.util.UUIDv7;
 import de.remsfal.core.json.UserJson;
@@ -21,9 +20,9 @@ import java.util.UUID;
 @Entity("quotation_requests")
 public class QuotationRequestEntity extends AbstractEntity implements QuotationRequestModel {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build();
 
     @Id
     private QuotationRequestKey key;
@@ -324,10 +323,10 @@ public class QuotationRequestEntity extends AbstractEntity implements QuotationR
         try {
             final List<UserJson> result = new ArrayList<>(tenantsJson.size());
             for (final String tenant : tenantsJson) {
-                result.add(OBJECT_MAPPER.readValue(tenant, UserJson.class));
+                result.add(JSON_MAPPER.readValue(tenant, UserJson.class));
             }
             return result;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Invalid JSON stored in tenants column", e);
         }
     }
@@ -340,10 +339,10 @@ public class QuotationRequestEntity extends AbstractEntity implements QuotationR
         try {
             final List<String> result = new ArrayList<>(tenants.size());
             for (final UserJson tenant : tenants) {
-                result.add(OBJECT_MAPPER.writeValueAsString(tenant));
+                result.add(JSON_MAPPER.writeValueAsString(tenant));
             }
             this.tenantsJson = result;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize tenants", e);
         }
     }

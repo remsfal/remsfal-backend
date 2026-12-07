@@ -14,9 +14,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.ContractorJson;
@@ -36,7 +34,6 @@ import de.remsfal.core.validation.PostValidation;
 @ImmutableStyle
 @Schema(description = "An issue, as visible to the project manager with full access to all fields and relations")
 @JsonDeserialize(as = ImmutableIssueJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class IssueJson implements IssueModel {
 
     @Null

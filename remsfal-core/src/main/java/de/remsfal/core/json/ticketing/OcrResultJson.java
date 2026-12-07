@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 
@@ -16,7 +14,6 @@ import org.immutables.value.Value.Immutable;
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableOcrResultJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OcrResultJson {
 
     public abstract UUID getSessionId();

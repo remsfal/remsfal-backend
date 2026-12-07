@@ -5,9 +5,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.tenancy.CoTenantModel;
@@ -22,7 +20,6 @@ import jakarta.annotation.Nullable;
 @ImmutableStyle
 @Schema(description = "Tenant information in a rental agreement")
 @JsonDeserialize(as = ImmutableCoTenantJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class CoTenantJson implements CoTenantModel {
     // Validation is not required because it is read-only for tenants.
 

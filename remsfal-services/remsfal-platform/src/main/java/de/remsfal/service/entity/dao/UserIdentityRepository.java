@@ -26,11 +26,11 @@ public class UserIdentityRepository extends AbstractRepository<UserIdentityEntit
     @Transactional
     public boolean updateLastUsedAt(final IdentityProvider provider, final String subject,
         final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("UserIdentityEntity.updateLastUsedAt")
+        return getEntityManager().createNamedStatement("UserIdentityEntity.updateLastUsedAt")
             .setParameter("timestamp", timestamp)
             .setParameter(PARAM_PROVIDER, provider)
             .setParameter(PARAM_SUBJECT, subject)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     public List<UserIdentityEntity> findByUserIdAndProvider(final UUID userId, final IdentityProvider provider) {
@@ -40,30 +40,30 @@ public class UserIdentityRepository extends AbstractRepository<UserIdentityEntit
     @Transactional
     public boolean updateRefreshToken(final IdentityProvider provider, final String subject,
         final String refreshToken, final String clientId) {
-        return getEntityManager().createNamedQuery("UserIdentityEntity.updateRefreshToken")
+        return getEntityManager().createNamedStatement("UserIdentityEntity.updateRefreshToken")
             .setParameter("refreshToken", refreshToken)
             .setParameter("clientId", clientId)
             .setParameter(PARAM_PROVIDER, provider)
             .setParameter(PARAM_SUBJECT, subject)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     @Transactional
     public boolean updateEmailDisabled(final IdentityProvider provider, final String subject,
         final boolean emailDisabled) {
-        return getEntityManager().createNamedQuery("UserIdentityEntity.updateEmailDisabled")
+        return getEntityManager().createNamedStatement("UserIdentityEntity.updateEmailDisabled")
             .setParameter("emailDisabled", emailDisabled)
             .setParameter(PARAM_PROVIDER, provider)
             .setParameter(PARAM_SUBJECT, subject)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     @Transactional
     public boolean deleteByProviderAndSubject(final IdentityProvider provider, final String subject) {
-        return getEntityManager().createNamedQuery("UserIdentityEntity.deleteByProviderAndSubject")
+        return getEntityManager().createNamedStatement("UserIdentityEntity.deleteByProviderAndSubject")
             .setParameter(PARAM_PROVIDER, provider)
             .setParameter(PARAM_SUBJECT, subject)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
 }

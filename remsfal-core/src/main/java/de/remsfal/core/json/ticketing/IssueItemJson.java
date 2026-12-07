@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.ticketing.IssueModel;
@@ -24,7 +22,6 @@ import org.immutables.value.Value.Immutable;
 @ImmutableStyle
 @Schema(description = "An issue item with basic information")
 @JsonDeserialize(as = ImmutableIssueItemJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class IssueItemJson {
     // Validation is not required, because it is read-only.
 

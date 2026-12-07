@@ -58,6 +58,8 @@ class AdditionalEmailRepositoryTest extends AbstractServiceTest {
             () -> entityManager.flush(),
             "Expected PersistenceException due to unique constraint on email"
         );
+        // discard the failed inserts, @TestTransaction flushes the session again before its rollback
+        entityManager.clear();
     }
 
     @Test

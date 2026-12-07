@@ -40,10 +40,10 @@ public class EmailLoginCodeRepository extends AbstractRepository<EmailLoginCodeE
 
     @Transactional
     public int invalidateActiveByEmail(final String email, final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("EmailLoginCodeEntity.invalidateActiveByEmail")
+        return getEntityManager().createNamedStatement("EmailLoginCodeEntity.invalidateActiveByEmail")
             .setParameter("email", email.trim().toLowerCase())
             .setParameter(PARAM_TIMESTAMP, timestamp)
-            .executeUpdate();
+            .execute();
     }
 
     /**
@@ -54,11 +54,11 @@ public class EmailLoginCodeRepository extends AbstractRepository<EmailLoginCodeE
      */
     @Transactional
     public boolean incrementAttempts(final UUID id, final int maxAttempts, final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("EmailLoginCodeEntity.incrementAttempts")
+        return getEntityManager().createNamedStatement("EmailLoginCodeEntity.incrementAttempts")
             .setParameter(PARAM_ID, id)
             .setParameter("maxAttempts", maxAttempts)
             .setParameter(PARAM_TIMESTAMP, timestamp)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     /**
@@ -68,17 +68,17 @@ public class EmailLoginCodeRepository extends AbstractRepository<EmailLoginCodeE
      */
     @Transactional
     public boolean markUsed(final UUID id, final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("EmailLoginCodeEntity.markUsed")
+        return getEntityManager().createNamedStatement("EmailLoginCodeEntity.markUsed")
             .setParameter(PARAM_ID, id)
             .setParameter(PARAM_TIMESTAMP, timestamp)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     @Transactional
     public int deleteExpiredOrUsed(final LocalDateTime timestamp) {
-        return getEntityManager().createNamedQuery("EmailLoginCodeEntity.deleteExpiredOrUsed")
+        return getEntityManager().createNamedStatement("EmailLoginCodeEntity.deleteExpiredOrUsed")
             .setParameter(PARAM_TIMESTAMP, timestamp)
-            .executeUpdate();
+            .execute();
     }
 
 }

@@ -41,38 +41,38 @@ class ContractorRepositoryTest extends AbstractServiceTest {
                 TestData.USER_FIRST_NAME, TestData.USER_LAST_NAME, null);
 
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO projects (id, title) VALUES (?,?)")
+                .createNativeStatement("INSERT INTO projects (id, title) VALUES (?,?)")
                 .setParameter(1, TestData.PROJECT_ID)
                 .setParameter(2, TestData.PROJECT_TITLE)
-                .executeUpdate());
+                .execute());
 
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO project_memberships (project_id, user_id, member_role) VALUES (?,?,?)")
+                .createNativeStatement("INSERT INTO project_memberships (project_id, user_id, member_role) VALUES (?,?,?)")
                 .setParameter(1, TestData.PROJECT_ID)
                 .setParameter(2, TestData.USER_ID)
                 .setParameter(3, "MANAGER")
-                .executeUpdate());
+                .execute());
 
         // Insert test contractors
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO contractors (id, project_id, name, phone, email, trade) VALUES (?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO contractors (id, project_id, name, phone, email, trade) VALUES (?,?,?,?,?,?)")
                 .setParameter(1, CONTRACTOR_ID_1)
                 .setParameter(2, TestData.PROJECT_ID)
                 .setParameter(3, COMPANY_NAME_1)
                 .setParameter(4, PHONE_1)
                 .setParameter(5, EMAIL_1)
                 .setParameter(6, TRADE_1)
-                .executeUpdate());
+                .execute());
 
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO contractors (id, project_id, name, phone, email, trade) VALUES (?,?,?,?,?,?)")
+                .createNativeStatement("INSERT INTO contractors (id, project_id, name, phone, email, trade) VALUES (?,?,?,?,?,?)")
                 .setParameter(1, CONTRACTOR_ID_2)
                 .setParameter(2, TestData.PROJECT_ID)
                 .setParameter(3, COMPANY_NAME_2)
                 .setParameter(4, PHONE_2)
                 .setParameter(5, EMAIL_2)
                 .setParameter(6, TRADE_2)
-                .executeUpdate());
+                .execute());
     }
 
     @Test

@@ -336,9 +336,9 @@ class ProjectResourceTest extends AbstractResourceTest {
 
         // the flag is set by extensions directly in the database
         runInTransaction(() -> entityManager
-            .createNativeQuery("UPDATE projects SET read_only = true WHERE id = :id")
+            .createNativeStatement("UPDATE projects SET read_only = true WHERE id = :id")
             .setParameter("id", UUID.fromString(projectId))
-            .executeUpdate());
+            .execute());
 
         given()
             .when()

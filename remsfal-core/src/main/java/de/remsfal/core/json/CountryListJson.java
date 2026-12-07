@@ -6,9 +6,7 @@ import java.util.Locale;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 
@@ -19,7 +17,6 @@ import de.remsfal.core.ImmutableStyle;
 @ImmutableStyle
 @Schema(description = "A list of countries")
 @JsonDeserialize(as = ImmutableCountryListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class CountryListJson {
 
     public abstract List<CountryItemJson> getCountries();

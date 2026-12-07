@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 import de.remsfal.core.model.project.ProjectMemberModel.MemberRole;
 import de.remsfal.core.model.project.OrganizationMemberModel;
@@ -31,8 +32,8 @@ import de.remsfal.common.entity.MetaDataEntity;
     query = "SELECT po FROM ProjectOrganizationEntity po "
         + "JOIN OrganizationEmployeeEntity oe ON oe.organization.id = po.organization.id "
         + "WHERE oe.user.id = :userId")
-@NamedQuery(name = "ProjectOrganizationEntity.removeByProjectIdAndOrganizationId",
-    query = "DELETE FROM ProjectOrganizationEntity o "
+@NamedStatement(name = "ProjectOrganizationEntity.removeByProjectIdAndOrganizationId",
+    statement = "DELETE FROM ProjectOrganizationEntity o "
         + "WHERE o.project.id = :projectId AND o.organization.id = :organizationId")
 @Table(name = "project_organizations")
 public class ProjectOrganizationEntity extends MetaDataEntity implements OrganizationMemberModel {

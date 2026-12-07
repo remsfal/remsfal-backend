@@ -7,16 +7,13 @@ import de.remsfal.core.json.project.ProjectJson;
 
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import jakarta.annotation.Nullable;
 
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableNotificationEventJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public interface NotificationEventJson {
 
     String TOPIC = "user-notifications";

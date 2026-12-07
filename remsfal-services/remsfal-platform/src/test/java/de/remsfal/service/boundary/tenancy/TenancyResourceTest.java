@@ -59,25 +59,25 @@ class TenancyResourceTest extends AbstractResourceTest {
 
     private void linkTenantToAgreement(UUID tenantId, UUID agreementId) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO rental_agreement_tenants (rental_agreement_id, tenant_id) VALUES (?,?)")
+                .createNativeStatement("INSERT INTO rental_agreement_tenants (rental_agreement_id, tenant_id) VALUES (?,?)")
                 .setParameter(1, agreementId)
                 .setParameter(2, tenantId)
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertRentalAgreement(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO rental_agreements (id, project_id, start_of_rental, end_of_rental) VALUES (?,?,?,?)")
+                .createNativeStatement("INSERT INTO rental_agreements (id, project_id, start_of_rental, end_of_rental) VALUES (?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
                 .setParameter(3, params[2])
                 .setParameter(4, params[3])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertPropertyRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO property_rents (agreement_id, property_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO property_rents (agreement_id, property_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -86,12 +86,12 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertSiteRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO site_rents (agreement_id, site_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO site_rents (agreement_id, site_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -100,12 +100,12 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertBuildingRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO building_rents (agreement_id, building_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO building_rents (agreement_id, building_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -114,12 +114,12 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertApartmentRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO apartment_rents (agreement_id, apartment_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO apartment_rents (agreement_id, apartment_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -128,12 +128,12 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertStorageRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO storage_rents (agreement_id, storage_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO storage_rents (agreement_id, storage_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -142,12 +142,12 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     protected void insertCommercialRent(Object... params) {
         runInTransaction(() -> entityManager
-                .createNativeQuery("INSERT INTO commercial_rents (agreement_id, commercial_id, first_payment, last_payment,"
+                .createNativeStatement("INSERT INTO commercial_rents (agreement_id, commercial_id, first_payment, last_payment,"
                     + "BASIC_RENT, OPERATING_COSTS_PREPAYMENT, HEATING_COSTS_PREPAYMENT) VALUES (?,?,?,?,?,?,?)")
                 .setParameter(1, params[0])
                 .setParameter(2, params[1])
@@ -156,7 +156,7 @@ class TenancyResourceTest extends AbstractResourceTest {
                 .setParameter(5, params[4])
                 .setParameter(6, params[5])
                 .setParameter(7, params[6])
-                .executeUpdate());
+                .execute());
     }
 
     @Test

@@ -4,16 +4,13 @@ import java.util.UUID;
 
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableAffectedTenantJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public interface AffectedTenantJson {
 
     UUID getTenantId();

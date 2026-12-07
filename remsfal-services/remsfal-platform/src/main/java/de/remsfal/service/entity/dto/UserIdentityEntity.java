@@ -10,7 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 
 import de.remsfal.service.entity.dto.superclass.AbstractEntity;
@@ -18,18 +18,18 @@ import de.remsfal.service.entity.dto.superclass.AbstractEntity;
 /**
  * An external identity (provider + subject) that belongs to a user. A user can have several identities.
  */
-@NamedQuery(name = "UserIdentityEntity.updateLastUsedAt",
-    query = "update UserIdentityEntity identity set identity.lastUsedAt = :timestamp "
+@NamedStatement(name = "UserIdentityEntity.updateLastUsedAt",
+    statement = "update UserIdentityEntity identity set identity.lastUsedAt = :timestamp "
         + "where identity.provider = :provider and identity.subject = :subject")
-@NamedQuery(name = "UserIdentityEntity.updateRefreshToken",
-    query = "update UserIdentityEntity identity set identity.refreshToken = :refreshToken, "
+@NamedStatement(name = "UserIdentityEntity.updateRefreshToken",
+    statement = "update UserIdentityEntity identity set identity.refreshToken = :refreshToken, "
         + "identity.tokenClientId = :clientId "
         + "where identity.provider = :provider and identity.subject = :subject")
-@NamedQuery(name = "UserIdentityEntity.updateEmailDisabled",
-    query = "update UserIdentityEntity identity set identity.emailDisabled = :emailDisabled "
+@NamedStatement(name = "UserIdentityEntity.updateEmailDisabled",
+    statement = "update UserIdentityEntity identity set identity.emailDisabled = :emailDisabled "
         + "where identity.provider = :provider and identity.subject = :subject")
-@NamedQuery(name = "UserIdentityEntity.deleteByProviderAndSubject",
-    query = "delete from UserIdentityEntity identity "
+@NamedStatement(name = "UserIdentityEntity.deleteByProviderAndSubject",
+    statement = "delete from UserIdentityEntity identity "
         + "where identity.provider = :provider and identity.subject = :subject")
 @Entity
 @Table(name = "user_identities")

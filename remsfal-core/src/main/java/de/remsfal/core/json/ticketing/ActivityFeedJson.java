@@ -4,9 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
@@ -26,7 +24,6 @@ import org.immutables.value.Value.Immutable;
 @ImmutableStyle
 @Schema(description = "An entry of the caller's activity feed")
 @JsonDeserialize(as = ImmutableActivityFeedJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ActivityFeedJson {
     // Validation is not required, because it is read-only.
 

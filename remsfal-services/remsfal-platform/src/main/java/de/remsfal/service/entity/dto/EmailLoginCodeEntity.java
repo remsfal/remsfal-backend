@@ -5,7 +5,7 @@ import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.Table;
 
 import de.remsfal.service.entity.dto.superclass.AbstractEntity;
@@ -14,18 +14,18 @@ import de.remsfal.service.entity.dto.superclass.AbstractEntity;
  * A one-time code of the passwordless email login. Only the salted hash of the code is stored. The code is not
  * related to a user, since the user may not exist before the first login.
  */
-@NamedQuery(name = "EmailLoginCodeEntity.invalidateActiveByEmail",
-    query = "update EmailLoginCodeEntity code set code.usedAt = :timestamp "
+@NamedStatement(name = "EmailLoginCodeEntity.invalidateActiveByEmail",
+    statement = "update EmailLoginCodeEntity code set code.usedAt = :timestamp "
         + "where code.email = :email and code.usedAt is null")
-@NamedQuery(name = "EmailLoginCodeEntity.incrementAttempts",
-    query = "update EmailLoginCodeEntity code set code.attempts = code.attempts + 1 "
+@NamedStatement(name = "EmailLoginCodeEntity.incrementAttempts",
+    statement = "update EmailLoginCodeEntity code set code.attempts = code.attempts + 1 "
         + "where code.id = :id and code.usedAt is null and code.expiresAt > :timestamp "
         + "and code.attempts < :maxAttempts")
-@NamedQuery(name = "EmailLoginCodeEntity.markUsed",
-    query = "update EmailLoginCodeEntity code set code.usedAt = :timestamp "
+@NamedStatement(name = "EmailLoginCodeEntity.markUsed",
+    statement = "update EmailLoginCodeEntity code set code.usedAt = :timestamp "
         + "where code.id = :id and code.usedAt is null")
-@NamedQuery(name = "EmailLoginCodeEntity.deleteExpiredOrUsed",
-    query = "delete from EmailLoginCodeEntity code "
+@NamedStatement(name = "EmailLoginCodeEntity.deleteExpiredOrUsed",
+    statement = "delete from EmailLoginCodeEntity code "
         + "where code.expiresAt < :timestamp or code.usedAt is not null")
 @Entity
 @Table(name = "email_login_codes")

@@ -15,6 +15,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -28,10 +29,10 @@ import de.remsfal.service.entity.dto.superclass.AbstractEntity;
 /**
  * @author Alexander Stanik [alexander.stanik@htw-berlin.de]
  */
-@NamedQuery(name = "UserEntity.updateAuthenticatedAt",
-    query = "update UserEntity user set user.authenticatedAt = :timestamp where user.id = :id")
-@NamedQuery(name = "UserEntity.deleteById",
-    query = "delete from UserEntity user where user.id = :id")
+@NamedStatement(name = "UserEntity.updateAuthenticatedAt",
+    statement = "update UserEntity user set user.authenticatedAt = :timestamp where user.id = :id")
+@NamedStatement(name = "UserEntity.deleteById",
+    statement = "delete from UserEntity user where user.id = :id")
 @NamedQuery(name = "UserEntity.findByIdWithAdditionalEmails",
     query = "select u from UserEntity u left join fetch u.additionalEmails where u.id = :id ")
 @Entity

@@ -12,9 +12,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.json.AddressJson;
@@ -31,7 +29,6 @@ import de.remsfal.core.model.tenancy.TenancyModel;
 @ImmutableStyle
 @Schema(description = "A read-only rental agreement of a rentable unit from a tenant's perspective")
 @JsonDeserialize(as = ImmutableTenancyJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class TenancyJson implements TenancyModel {
     // Validation is not required because it is read-only for tenants.
 

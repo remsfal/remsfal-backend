@@ -3,7 +3,6 @@ package de.remsfal.common.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Version;
 
 import java.time.LocalDateTime;
@@ -18,6 +17,7 @@ public abstract class MetaDataEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    // Optimistic-locking version: maintained by Hibernate on every update, never set it manually
     @Version
     @Column(name = "modified_at", nullable = false)
     private LocalDateTime modifiedAt;
@@ -26,11 +26,6 @@ public abstract class MetaDataEntity {
     public void created() {
         createdAt = LocalDateTime.now();
         modifiedAt = createdAt;
-    }
-
-    @PreUpdate
-    public void modified() {
-        modifiedAt = LocalDateTime.now();
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,8 +1,6 @@
 package de.remsfal.core.json.ticketing;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.ticketing.QuotationModel;
@@ -18,7 +16,6 @@ import java.util.List;
 @ImmutableStyle
 @Schema(description = "A list of quotations")
 @JsonDeserialize(as = ImmutableQuotationListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class QuotationListJson {
 
     public abstract List<QuotationJson> getItems();

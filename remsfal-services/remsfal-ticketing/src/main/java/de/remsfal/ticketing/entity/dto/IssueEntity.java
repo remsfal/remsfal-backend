@@ -1,8 +1,7 @@
 package de.remsfal.ticketing.entity.dto;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import de.remsfal.core.json.ContractorJson;
 import de.remsfal.core.json.project.TenantJson;
@@ -25,7 +24,7 @@ import java.util.UUID;
 @Entity("issues")
 public class IssueEntity extends AbstractEntity implements IssueModel {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().registerModule(new JavaTimeModule());
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     @Id
     private IssueKey key;
@@ -380,8 +379,8 @@ public class IssueEntity extends AbstractEntity implements IssueModel {
             return null;
         }
         try {
-            return OBJECT_MAPPER.readValue(tenantUpdateJson, TenantJson.class);
-        } catch (JsonProcessingException e) {
+            return JSON_MAPPER.readValue(tenantUpdateJson, TenantJson.class);
+        } catch (JacksonException e) {
             throw new IllegalStateException("Invalid JSON stored in tenant_update column", e);
         }
     }
@@ -389,9 +388,9 @@ public class IssueEntity extends AbstractEntity implements IssueModel {
     public void setTenantUpdate(TenantModel tenantUpdate) {
         try {
             this.tenantUpdateJson = tenantUpdate != null
-                ? OBJECT_MAPPER.writeValueAsString(TenantJson.valueOf(tenantUpdate))
+                ? JSON_MAPPER.writeValueAsString(TenantJson.valueOf(tenantUpdate))
                 : null;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize tenant update", e);
         }
     }
@@ -411,8 +410,8 @@ public class IssueEntity extends AbstractEntity implements IssueModel {
             return null;
         }
         try {
-            return OBJECT_MAPPER.readValue(contractorUpdateJson, ContractorJson.class);
-        } catch (JsonProcessingException e) {
+            return JSON_MAPPER.readValue(contractorUpdateJson, ContractorJson.class);
+        } catch (JacksonException e) {
             throw new IllegalStateException("Invalid JSON stored in contractor_update column", e);
         }
     }
@@ -420,9 +419,9 @@ public class IssueEntity extends AbstractEntity implements IssueModel {
     public void setContractorUpdate(ContractorModel contractorUpdate) {
         try {
             this.contractorUpdateJson = contractorUpdate != null
-                ? OBJECT_MAPPER.writeValueAsString(ContractorJson.valueOf(contractorUpdate))
+                ? JSON_MAPPER.writeValueAsString(ContractorJson.valueOf(contractorUpdate))
                 : null;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize contractor update", e);
         }
     }

@@ -1,8 +1,6 @@
 package de.remsfal.core.json;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import jakarta.annotation.Nullable;
@@ -20,7 +18,6 @@ import org.immutables.value.Value.Immutable;
 @ImmutableStyle
 @Schema(description = "Request of a one-time login code that is sent to the given email address")
 @JsonDeserialize(as = ImmutableEmailLoginRequestJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class EmailLoginRequestJson {
 
     @NotBlank

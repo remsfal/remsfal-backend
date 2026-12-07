@@ -75,12 +75,12 @@ class AuthenticationResourceMockitoTest extends AbstractResourceTest {
 
     private void insertAdditionalEmail(final UUID userId, final String email, final boolean verified) {
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
+            .createNativeStatement("INSERT INTO user_additional_email (id, user_id, email, verified) VALUES (?,?,?,?)")
             .setParameter(1, UUID.randomUUID())
             .setParameter(2, userId)
             .setParameter(3, email)
             .setParameter(4, verified)
-            .executeUpdate());
+            .execute());
     }
 
     @Test

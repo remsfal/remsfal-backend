@@ -1,12 +1,9 @@
 package de.remsfal.common.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-
-import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,17 +24,6 @@ class MetaDataEntityTest {
     }
 
     @Test
-    void modified_SUCCESS_updatesOnlyModifiedAt() {
-        final TestEntity entity = new TestEntity();
-        entity.created();
-        final LocalDateTime createdAt = entity.getCreatedAt();
-
-        entity.modified();
-        assertEquals(createdAt, entity.getCreatedAt());
-        assertFalse(entity.getModifiedAt().isBefore(createdAt));
-    }
-
-    @Test
     void equals_SUCCESS_comparesTimestamps() {
         final TestEntity entity = new TestEntity();
         final TestEntity other = new TestEntity();
@@ -50,10 +36,7 @@ class MetaDataEntityTest {
         assertNotEquals(entity, noValue);
         assertNotEquals(entity, noEntity);
 
-        // same createdAt (null), different modifiedAt
-        other.modified();
-        assertNotEquals(entity, other);
-        // different createdAt
+        // different timestamps
         entity.created();
         assertNotEquals(entity, other);
     }

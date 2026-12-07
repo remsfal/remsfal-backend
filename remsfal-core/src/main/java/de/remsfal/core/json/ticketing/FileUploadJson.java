@@ -2,9 +2,7 @@ package de.remsfal.core.json.ticketing;
 
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.ticketing.FileUploadModel;
@@ -15,7 +13,6 @@ import de.remsfal.core.model.ticketing.FileUploadModel;
 @Immutable
 @ImmutableStyle
 @JsonDeserialize(as = ImmutableFileUploadJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class FileUploadJson implements FileUploadModel {
 
 }

@@ -337,7 +337,7 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             TestData.USER_EMAIL_1, TestData.USER_FIRST_NAME_1,
             TestData.USER_LAST_NAME_1, TestData.ADDRESS_ID_1);
 
-        runInTransaction(() -> entityManager.createNativeQuery(
+        runInTransaction(() -> entityManager.createNativeStatement(
             "INSERT INTO user_additional_email (id, user_id, email, verified, verification_token, verification_token_expires_at) "
                 + "VALUES (?,?,?,?,?,?)")
             .setParameter(1, additionalEmailId)
@@ -346,7 +346,7 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             .setParameter(4, false)
             .setParameter(5, verificationToken)
             .setParameter(6, LocalDateTime.now().plusHours(1))
-            .executeUpdate());
+            .execute());
 
         given()
             .queryParam("token", verificationToken)
@@ -374,7 +374,7 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             TestData.USER_EMAIL_1, TestData.USER_FIRST_NAME_1,
             TestData.USER_LAST_NAME_1, TestData.ADDRESS_ID_1);
 
-        runInTransaction(() -> entityManager.createNativeQuery(
+        runInTransaction(() -> entityManager.createNativeStatement(
             "INSERT INTO user_additional_email (id, user_id, email, verified, verification_token, verification_token_expires_at) "
                 + "VALUES (?,?,?,?,?,?)")
             .setParameter(1, additionalEmailId)
@@ -383,7 +383,7 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             .setParameter(4, false)
             .setParameter(5, verificationToken)
             .setParameter(6, LocalDateTime.now().minusHours(1))
-            .executeUpdate());
+            .execute());
 
         given()
             .queryParam("token", verificationToken)

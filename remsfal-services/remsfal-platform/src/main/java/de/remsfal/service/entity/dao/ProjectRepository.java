@@ -64,10 +64,10 @@ public class ProjectRepository extends AbstractRepository<ProjectEntity> {
 
     public boolean removeMembershipByUserIdAndProjectId(final UUID userId, final UUID projectId) {
         return getEntityManager()
-            .createNamedQuery("ProjectMembershipEntity.removeByProjectIdAndUserId")
+            .createNamedStatement("ProjectMembershipEntity.removeByProjectIdAndUserId")
             .setParameter(PARAM_PROJECT_ID, projectId)
             .setParameter(PARAM_USER_ID, userId)
-            .executeUpdate() > 0;
+            .execute() > 0;
     }
 
     public ProjectMembershipEntity merge(final ProjectMembershipEntity entity) {

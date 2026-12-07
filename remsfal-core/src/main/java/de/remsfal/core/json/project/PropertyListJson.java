@@ -1,8 +1,6 @@
 package de.remsfal.core.json.project;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 
@@ -18,7 +16,6 @@ import java.util.List;
 @ImmutableStyle
 @Schema(description = "A list of properties")
 @JsonDeserialize(as = ImmutablePropertyJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class PropertyListJson {
     // Validation is not required, because it is read-only.
 

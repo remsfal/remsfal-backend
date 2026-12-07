@@ -204,12 +204,12 @@ class UserControllerTest extends AbstractServiceTest {
     void getUser_SUCCESS_retrieveUser() {
         final UUID userId = UUID.randomUUID();
         runInTransaction(() -> entityManager
-            .createNativeQuery("INSERT INTO users (id, email, first_name, last_name) VALUES (?,?,?,?)")
+            .createNativeStatement("INSERT INTO users (id, email, first_name, last_name) VALUES (?,?,?,?)")
             .setParameter(1, userId)
             .setParameter(2, TestData.USER_EMAIL)
             .setParameter(3, TestData.USER_FIRST_NAME)
             .setParameter(4, TestData.USER_LAST_NAME)
-            .executeUpdate());
+            .execute());
 
         CustomerModel user = controller.getUser(userId);
         assertNotNull(user);
@@ -639,11 +639,11 @@ class UserControllerTest extends AbstractServiceTest {
             .setParameter("email", TestData.ALTERNATIVE_EMAIL_1)
             .getSingleResult();
 
-        runInTransaction(() -> entityManager.createQuery(
+        runInTransaction(() -> entityManager.createStatement(
             "UPDATE AdditionalEmailEntity ae SET ae.verificationTokenExpiresAt = :expired WHERE ae.verificationToken = :token")
             .setParameter("expired", LocalDateTime.now().minusMinutes(1))
             .setParameter("token", token)
-            .executeUpdate());
+            .execute());
 
         BadRequestException ex = assertThrows(BadRequestException.class, () -> controller.verifyAdditionalEmail(token));
         assertEquals("Verification token has expired.", ex.getMessage());

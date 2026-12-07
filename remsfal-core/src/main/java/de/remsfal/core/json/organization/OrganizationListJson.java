@@ -1,8 +1,6 @@
 package de.remsfal.core.json.organization;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.OrganizationModel;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +13,6 @@ import java.util.List;
 @ImmutableStyle
 @Schema(description = "A list of organizations")
 @JsonDeserialize(as = ImmutableOrganizationListJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class OrganizationListJson {
 
     @NotNull

@@ -8,9 +8,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.immutables.value.Value.Immutable;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.UserContext;
@@ -24,7 +22,6 @@ import de.remsfal.core.model.ticketing.IssueAttachmentModel;
 @ImmutableStyle
 @Schema(description = "An issue attachment")
 @JsonDeserialize(as = ImmutableIssueAttachmentJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class IssueAttachmentJson extends AttachmentJson {
 
     @Nullable

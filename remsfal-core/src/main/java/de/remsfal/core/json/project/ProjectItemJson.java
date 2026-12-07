@@ -1,8 +1,6 @@
 package de.remsfal.core.json.project;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import de.remsfal.core.ImmutableStyle;
 import de.remsfal.core.model.project.ProjectMemberModel.MemberRole;
@@ -21,7 +19,6 @@ import org.immutables.value.Value.Immutable;
 @ImmutableStyle
 @Schema(description = "A project item with the user's member role only")
 @JsonDeserialize(as = ImmutableProjectJson.class)
-@JsonNaming(PropertyNamingStrategies.LowerCamelCaseStrategy.class)
 public abstract class ProjectItemJson {
 
     @NotNull
