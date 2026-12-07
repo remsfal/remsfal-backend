@@ -1,9 +1,6 @@
 package de.remsfal.core.api;
 
-import java.util.UUID;
-
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.groups.ConvertGroup;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -11,11 +8,8 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
@@ -41,7 +35,6 @@ public interface UserEndpoint {
     String SERVICE = "user";
     String OWN_AVATAR_PATH = SERVICE + "/avatar";
     String FILE_PART = "file";
-    String MEDIA_TYPE = "image/webp";
 
     @GET
     @Path(SERVICE)
@@ -97,19 +90,5 @@ public interface UserEndpoint {
     @APIResponse(responseCode = "204", description = "The user has no avatar")
     @APIResponse(responseCode = "401", description = "No user authentication provided via session cookie")
     void deleteAvatar();
-
-    @GET
-    @Path("users/{userId}/avatar")
-    @Produces(MEDIA_TYPE)
-    @Operation(summary = "Retrieve the signed-in user's avatar")
-    @APIResponse(responseCode = "200", description = "Avatar image",
-        content = @Content(mediaType = MEDIA_TYPE, schema = @Schema(type = SchemaType.STRING, format = "binary")))
-    @APIResponse(responseCode = "400", description = "Invalid avatar size")
-    @APIResponse(responseCode = "401", description = "No user authentication provided via session cookie")
-    @APIResponse(responseCode = "404", description = "Avatar not found or inaccessible")
-    Response getAvatar(
-        @PathParam("userId") UUID userId,
-        @Parameter(required = true, schema = @Schema(type = SchemaType.INTEGER, enumeration = {"64", "128", "512"}))
-        @QueryParam("size") @NotNull String size);
 
 }
