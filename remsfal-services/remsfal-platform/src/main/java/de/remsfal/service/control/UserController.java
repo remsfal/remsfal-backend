@@ -3,6 +3,7 @@ package de.remsfal.service.control;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 import jakarta.transaction.Transactional.TxType;
@@ -83,6 +84,9 @@ public class UserController {
 
     @Inject
     Event<IdentityRevocationEvent> identityRevocation;
+
+    @Inject
+    UserAvatarController avatarController;
 
     private static final String DEFAULT_LOCALE = "de";
     private static final int ADDITIONAL_EMAIL_VERIFICATION_TOKEN_VALID_HOURS = 24;
@@ -271,6 +275,10 @@ public class UserController {
     public boolean deleteUser(final UserModel user) {
         final UUID userId = user.getId();
         logger.infov("Deleting a user (id = {0})", userId);
+        final UserEntity entity = repository.findById(userId, LockModeType.PESSIMISTIC_WRITE);
+        if (entity == null) {
+            return false;
+        }
         final List<OrganizationEntity> adminOrganizations = organizationRepository
             .findOrganizationEmployeesByUserId(userId).stream()
             .filter(employee -> employee.getRole() == EmployeeRole.OWNER
@@ -308,8 +316,10 @@ public class UserController {
             .findByUserIdAndProvider(userId, IdentityProvider.APPLE).stream()
             .filter(identity -> identity.getRefreshToken() != null)
             .toList();
+        final String avatarPrefix = entity.getAvatarKey();
         final boolean deleted = repository.remove(userId);
         if (deleted) {
+            avatarController.deleteAvatarAfterCommit(avatarPrefix);
             snapshot.ifPresent(deletedUser -> userEvent.fire(new UserEvent.Deleted(deletedUser, asActingUser(user))));
             appleIdentities.forEach(identity -> identityRevocation.fire(new IdentityRevocationEvent(
                 identity.getProvider(), identity.getSubject(), identity.getRefreshToken(),

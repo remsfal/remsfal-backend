@@ -23,6 +23,18 @@ public final class MultipartAttachmentProcessor {
     private MultipartAttachmentProcessor() {
     }
 
+    public static InputStream extractFilePart(final MultipartFormDataInput input, final String partName) {
+        final List<InputPart> parts = input == null ? null : input.getFormDataMap().get(partName);
+        if (parts == null || parts.size() != 1) {
+            throw new BadRequestException("Expected exactly one file in the '" + partName + "' part");
+        }
+        try {
+            return parts.getFirst().getBody(InputStream.class, null);
+        } catch (IOException e) {
+            throw new BadRequestException("Failed to read file data", e);
+        }
+    }
+
     public static <J> List<J> processAttachmentParts(final List<InputPart> fileParts,
         final Function<FileUploadData, J> processor) {
         final List<J> attachments = new ArrayList<>();
