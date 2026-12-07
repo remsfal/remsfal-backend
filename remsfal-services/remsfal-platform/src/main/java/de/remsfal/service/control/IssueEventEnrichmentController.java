@@ -1,7 +1,10 @@
 package de.remsfal.service.control;
 
+import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -22,6 +25,7 @@ import de.remsfal.service.entity.dao.CommercialRepository;
 import de.remsfal.service.entity.dao.ContractorRepository;
 import de.remsfal.service.entity.dao.UserRepository;
 import de.remsfal.service.entity.dao.ProjectRepository;
+import de.remsfal.service.entity.dao.ProjectOrganizationRepository;
 import de.remsfal.service.entity.dao.PropertyRepository;
 import de.remsfal.service.entity.dao.RentalAgreementRepository;
 import de.remsfal.service.entity.dao.SiteRepository;
@@ -31,6 +35,8 @@ import de.remsfal.service.entity.dto.ApartmentEntity;
 import de.remsfal.service.entity.dto.BuildingEntity;
 import de.remsfal.service.entity.dto.CommercialEntity;
 import de.remsfal.service.entity.dto.SiteEntity;
+import de.remsfal.service.entity.dto.ProjectMembershipEntity;
+import de.remsfal.service.entity.dto.OrganizationEmployeeEntity;
 import de.remsfal.service.entity.dto.StorageEntity;
 import de.remsfal.service.entity.dto.UserEntity;
 import de.remsfal.service.entity.dto.superclass.RentalUnitEntity;
@@ -53,6 +59,9 @@ public class IssueEventEnrichmentController {
 
     @Inject
     ProjectRepository projectRepository;
+
+    @Inject
+    ProjectOrganizationRepository projectOrganizationRepository;
 
     @Inject
     ContractorRepository contractorRepository;
@@ -80,6 +89,9 @@ public class IssueEventEnrichmentController {
 
     @Transactional
     public IssueEventJson enrich(final IssueEventJson event) {
+        if (event.getIssueEventType() == IssueEventJson.IssueEventType.CHAT_VIEWED) {
+            return event;
+        }
         ProjectJson project = enrichProject(event);
         RentalAgreementJson rentalAgreement = enrichRentalAgreement(event);
         RentalUnitEntity rentalUnit = findRentalUnit(event.getIssue());
@@ -101,6 +113,7 @@ public class IssueEventEnrichmentController {
             .confirmor(enrichUser(event.getConfirmor()))
             .offerer(enrichUser(event.getOfferer()))
             .chatMessage(event.getChatMessage())
+            .chatRecipients(enrichChatRecipients(event))
             .timelineEntry(event.getTimelineEntry())
             .quotationRequest(event.getQuotationRequest())
             .quotation(event.getQuotation())
@@ -109,6 +122,38 @@ public class IssueEventEnrichmentController {
         logger.infov("Enriched issue event (issueId={0}, projectId={1})", event.getIssueId(),
             event.getIssue() != null ? event.getIssue().getProjectId() : null);
         return enrichedEvent;
+    }
+
+    private List<UserJson> enrichChatRecipients(final IssueEventJson event) {
+        if (event.getIssueEventType() != IssueEventJson.IssueEventType.CHAT_MESSAGE_CREATED
+            || event.getIssue() == null || event.getIssue().getProjectId() == null
+            || event.getActingUser() == null || event.getActingUser().getId() == null) {
+            return List.of();
+        }
+
+        final UUID projectId = event.getIssue().getProjectId();
+        final UUID authorId = event.getActingUser().getId();
+        final Stream<UserEntity> directMembers = projectRepository.findByIdOptional(projectId)
+            .map(project -> project.getMembers()).orElse(Set.of()).stream()
+            .filter(membership -> membership.getRole() != null)
+            .map(ProjectMembershipEntity::getUser);
+        final Stream<UserEntity> organizationMembers = projectOrganizationRepository.findByProjectId(projectId)
+            .stream()
+            .filter(projectOrganization -> projectOrganization.getRole() != null)
+            .flatMap(projectOrganization -> projectOrganization.getOrganization().getEmployees().stream())
+            .filter(employee -> employee.getRole() != null)
+            .map(OrganizationEmployeeEntity::getUser);
+        return Stream.concat(directMembers, organizationMembers)
+            .filter(user -> !authorId.equals(user.getId()))
+            .distinct()
+            .<UserJson>map(user -> ImmutableUserJson.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .locale(user.getLocale())
+                .build())
+            .toList();
     }
 
     private ProjectJson enrichProject(final IssueEventJson event) {
@@ -211,6 +256,8 @@ public class IssueEventEnrichmentController {
         if (event == null || event.getIssueId() == null || projectId == null) {
             return frontendBaseUrl;
         }
-        return frontendBaseUrl + "/projects/" + projectId + "/issueedit/" + event.getIssueId();
+        final String route = event.getIssueEventType() == IssueEventJson.IssueEventType.CHAT_MESSAGE_CREATED
+            ? "/issues/" : "/issueedit/";
+        return frontendBaseUrl + "/projects/" + projectId + route + event.getIssueId();
     }
 }

@@ -15,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,7 +34,9 @@ public class ChatResource extends AbstractTicketingResource implements ChatEndpo
     @Override
     public ChatMessageListJson getChatMessages(final UUID issueId) {
         final IssueModel issue = checkProjectIssueAccessPermissions(issueId);
+        final Instant viewedAt = Instant.now();
         final List<ChatMessageEntity> messages = chatController.getChatMessages(issueId, issue.getProjectId());
+        chatController.markViewed(issue, principal, viewedAt, messages);
         return ChatMessageListJson.valueOf(messages);
     }
 

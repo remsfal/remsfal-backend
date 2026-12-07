@@ -1,5 +1,7 @@
 package de.remsfal.core.json.eventing;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.immutables.value.Value.Immutable;
@@ -51,6 +53,7 @@ public interface IssueEventJson extends EventHeaderJson {
         ISSUE_ASSIGNED,
         TIMELINE_ENTRY_CREATED,
         CHAT_MESSAGE_CREATED,
+        CHAT_VIEWED,
         QUOTATION_REQUEST_CREATED,
         QUOTATION_REQUEST_STATUS_CHANGED,
         QUOTATION_CREATED,
@@ -148,6 +151,14 @@ public interface IssueEventJson extends EventHeaderJson {
      */
     @Nullable
     ChatMessageJson getChatMessage();
+
+    List<UserJson> getChatRecipients();
+
+    @Nullable
+    Instant getChatViewedAt();
+
+    @Nullable
+    Instant getChatReadThrough();
 
     /**
      * The tenant timeline entry that was created. Set only for

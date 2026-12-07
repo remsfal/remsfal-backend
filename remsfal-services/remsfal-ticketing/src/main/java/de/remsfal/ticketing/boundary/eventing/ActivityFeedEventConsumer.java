@@ -41,6 +41,10 @@ public class ActivityFeedEventConsumer {
             return msg.ack();
         }
 
+        if (event.getIssueEventType() == IssueEventJson.IssueEventType.CHAT_VIEWED) {
+            return msg.ack();
+        }
+
         logger.infof("Received enriched issue event: %s for issue %s",
             event.getIssueEventType(), event.getIssueId());
 
