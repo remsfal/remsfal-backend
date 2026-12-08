@@ -30,11 +30,13 @@ class AuthenticationResourceGoogleNativeTest extends AbstractResourceTest {
 
     static final String ID_TOKEN = "anyGoogleIdToken";
 
+    static final String NONCE = "rawNonceOfTheApp";
+
     @InjectMock
     GoogleAuthenticator authenticator;
 
     private void mockGoogleIdentity(final String subject, final boolean emailVerified) {
-        when(authenticator.authenticateNative(ID_TOKEN))
+        when(authenticator.authenticateNative(ID_TOKEN, NONCE))
             .thenReturn(new ExternalIdentity(IdentityProvider.GOOGLE, subject, TestData.USER_EMAIL_1,
                 emailVerified));
     }
@@ -63,6 +65,7 @@ class AuthenticationResourceGoogleNativeTest extends AbstractResourceTest {
         given()
             .formParam("app_id", "google")
             .formParam("app_token", ID_TOKEN)
+            .formParam("nonce", NONCE)
             .when().post(BASE_PATH + "/token")
             .then()
             .statusCode(Status.NO_CONTENT.getStatusCode())
@@ -81,6 +84,7 @@ class AuthenticationResourceGoogleNativeTest extends AbstractResourceTest {
         given()
             .formParam("app_id", "google")
             .formParam("app_token", ID_TOKEN)
+            .formParam("nonce", NONCE)
             .when().post(BASE_PATH + "/token")
             .then()
             .statusCode(Status.NO_CONTENT.getStatusCode());
@@ -91,8 +95,25 @@ class AuthenticationResourceGoogleNativeTest extends AbstractResourceTest {
 
     @Test
     void token_FAILED_invalidIdTokenCreatesNoUser() {
-        when(authenticator.authenticateNative(any()))
+        when(authenticator.authenticateNative(any(), any()))
             .thenThrow(new UnauthorizedException("ID token was issued for a different client"));
+
+        given()
+            .formParam("app_id", "google")
+            .formParam("app_token", ID_TOKEN)
+            .formParam("nonce", NONCE)
+            .when().post(BASE_PATH + "/token")
+            .then()
+            .statusCode(Status.UNAUTHORIZED.getStatusCode())
+            .header("Set-Cookie", Matchers.nullValue());
+
+        assertEquals(0, countUsers());
+    }
+
+    @Test
+    void token_FAILED_withoutNonceCreatesNoUser() {
+        when(authenticator.authenticateNative(ID_TOKEN, null))
+            .thenThrow(new UnauthorizedException("Missing nonce"));
 
         given()
             .formParam("app_id", "google")

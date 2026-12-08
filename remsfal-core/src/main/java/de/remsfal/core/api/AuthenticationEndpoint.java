@@ -100,8 +100,8 @@ public interface AuthenticationEndpoint {
             + "(Android: Credential Manager, iOS: Google Sign-In SDK); it must be issued for the web client ID "
             + "of REMSFAL (audience). "
             + "For app_id=apple the app_token is the identity token of ASAuthorizationAppleIDProvider. "
-            + "The raw nonce is required, the token must carry its SHA-256 hash. The authorization code and the "
-            + "name are optional; Apple provides the name only on the first authorization.")
+            + "For both apps the raw nonce is required, the token must carry its SHA-256 hash. The authorization "
+            + "code and the name are optional; Apple provides the name only on the first authorization.")
     @APIResponse(responseCode = "204", description = "Tokens are set as cookies")
     @APIResponse(responseCode = "401", description = "Unauthorized - Invalid token")
     @APIResponse(responseCode = "501", description = "The app is not supported")

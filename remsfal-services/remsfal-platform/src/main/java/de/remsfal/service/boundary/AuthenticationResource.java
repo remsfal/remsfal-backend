@@ -209,7 +209,7 @@ public class AuthenticationResource extends AbstractAuthenticationResource imple
                 .authenticateNative(appToken, authorizationCode, nonce)
                 .withName(givenName, familyName);
         } else if (GOOGLE_APP_ID.equals(appId)) {
-            identity = googleAuthenticator.authenticateNative(appToken);
+            identity = googleAuthenticator.authenticateNative(appToken, nonce);
         } else {
             return Response.status(Response.Status.NOT_IMPLEMENTED).build();
         }

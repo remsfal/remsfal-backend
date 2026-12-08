@@ -17,13 +17,15 @@ import de.remsfal.common.authentication.UnauthorizedException;
 
 /**
  * Unit tests for the native login and the claim checks of {@link GoogleAuthenticator}, in particular the
- * audience check that ensures only ID tokens issued for REMSFAL's own OAuth client are accepted.
+ * audience check that ensures only ID tokens issued for REMSFAL's own OAuth client are accepted, and the nonce
+ * check that binds an ID token to the sign-in of the app.
  */
 class GoogleAuthenticatorTest {
 
     private static final String OWN_CLIENT_ID = "own-client.apps.googleusercontent.com";
     private static final String OTHER_CLIENT_ID = "other-app.apps.googleusercontent.com";
     private static final Set<String> ALLOWED = Set.of(OWN_CLIENT_ID);
+    private static final String NONCE = "raw-nonce-generated-by-the-app";
 
     private static GoogleIdToken token(final Object audience, final String subject, final String email) {
         final GoogleIdToken.Payload payload = new GoogleIdToken.Payload()
@@ -32,6 +34,12 @@ class GoogleAuthenticatorTest {
             .setEmail(email)
             .setEmailVerified(true);
         return new GoogleIdToken(new JsonWebSignature.Header(), payload, new byte[1], new byte[1]);
+    }
+
+    private static GoogleIdToken tokenWithNonce(final String nonceClaim) {
+        final GoogleIdToken idToken = token(OWN_CLIENT_ID, "google-subject", "user@example.org");
+        idToken.getPayload().setNonce(nonceClaim);
+        return idToken;
     }
 
     @Test
@@ -87,14 +95,47 @@ class GoogleAuthenticatorTest {
     @Test
     void authenticateNative_FAILED_missingToken() {
         final GoogleAuthenticator authenticator = new GoogleAuthenticator();
-        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative(null));
-        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative(" "));
+        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative(null, NONCE));
+        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative(" ", NONCE));
+    }
+
+    @Test
+    void authenticateNative_FAILED_missingNonce() {
+        final GoogleAuthenticator authenticator = new GoogleAuthenticator();
+        final UnauthorizedException e = assertThrows(UnauthorizedException.class,
+            () -> authenticator.authenticateNative("any-token", null));
+        assertEquals("Missing nonce", e.getMessage());
+        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative("any-token", " "));
     }
 
     @Test
     void authenticateNative_FAILED_malformedToken() {
         final GoogleAuthenticator authenticator = new GoogleAuthenticator();
-        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative("not-a-jwt"));
+        assertThrows(UnauthorizedException.class, () -> authenticator.authenticateNative("not-a-jwt", NONCE));
+    }
+
+    @Test
+    void validateNonce_SUCCESS_tokenCarriesHashOfRawNonce() {
+        final GoogleIdToken idToken = tokenWithNonce(OAuthStateManager.hash(NONCE));
+        assertDoesNotThrow(() -> GoogleAuthenticator.validateNonce(idToken, NONCE));
+    }
+
+    @Test
+    void validateNonce_FAILED_otherNonce() {
+        final GoogleIdToken idToken = tokenWithNonce(OAuthStateManager.hash("another-nonce"));
+        assertThrows(UnauthorizedException.class, () -> GoogleAuthenticator.validateNonce(idToken, NONCE));
+    }
+
+    @Test
+    void validateNonce_FAILED_rawNonceInsteadOfHash() {
+        final GoogleIdToken idToken = tokenWithNonce(NONCE);
+        assertThrows(UnauthorizedException.class, () -> GoogleAuthenticator.validateNonce(idToken, NONCE));
+    }
+
+    @Test
+    void validateNonce_FAILED_tokenWithoutNonce() {
+        final GoogleIdToken idToken = token(OWN_CLIENT_ID, "google-subject", "user@example.org");
+        assertThrows(UnauthorizedException.class, () -> GoogleAuthenticator.validateNonce(idToken, NONCE));
     }
 
 }

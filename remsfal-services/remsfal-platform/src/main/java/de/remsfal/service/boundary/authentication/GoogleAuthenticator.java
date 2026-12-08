@@ -19,6 +19,8 @@ import jakarta.ws.rs.core.UriBuilder;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.GeneralSecurityException;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -109,14 +111,24 @@ public class GoogleAuthenticator implements OidcAuthenticator {
     /**
      * Verifies a Google ID token that a native app obtained directly from the operating system (Android:
      * Credential Manager, iOS: Google Sign-In SDK) and posted to {@code POST /api/v1/authentication/token}.
+     * <p>
+     * Like the native Apple login, the app generates a random nonce per sign-in, passes its SHA-256 hash
+     * ({@link OAuthStateManager#hash(String)}) to Google and sends the raw nonce to the backend. The ID token
+     * must carry exactly this hash in its {@code nonce} claim. An ID token alone (e.g. leaked through a debug
+     * log) is therefore not sufficient to sign in.
      *
      * @param idToken the raw ID token (JWT) as sent by the app
+     * @param nonce   the raw nonce; the token must carry its SHA-256 hash
      * @return the verified identity
-     * @throws UnauthorizedException if the token is missing, malformed, invalid or issued for another client
+     * @throws UnauthorizedException if the token or nonce is missing, the token is malformed, invalid, issued for
+     *                               another client or bound to another nonce
      */
-    public ExternalIdentity authenticateNative(final String idToken) {
+    public ExternalIdentity authenticateNative(final String idToken, final String nonce) {
         if (idToken == null || idToken.isBlank()) {
             throw new UnauthorizedException("Missing ID token");
+        }
+        if (nonce == null || nonce.isBlank()) {
+            throw new UnauthorizedException("Missing nonce");
         }
         final GoogleIdToken verified;
         try {
@@ -130,7 +142,23 @@ public class GoogleAuthenticator implements OidcAuthenticator {
             throw new UnauthorizedException("Invalid ID token");
         }
         validateClaims(verified, getAllowedAudiences());
+        validateNonce(verified, nonce);
         return toIdentity(verified.getPayload());
+    }
+
+    /**
+     * Checks that the {@code nonce} claim of an already signature-verified ID token is the SHA-256 hash of the
+     * raw nonce the app sent along with the token (same scheme as the native Apple login).
+     *
+     * @throws UnauthorizedException if the claim is missing or does not match
+     */
+    static void validateNonce(final GoogleIdToken idToken, final String nonce) {
+        final String claim = idToken.getPayload() != null ? idToken.getPayload().getNonce() : null;
+        final String expected = OAuthStateManager.hash(nonce);
+        if (claim == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+            claim.getBytes(StandardCharsets.UTF_8))) {
+            throw new UnauthorizedException("ID token nonce does not match");
+        }
     }
 
     private static ExternalIdentity toIdentity(final Payload payload) {
