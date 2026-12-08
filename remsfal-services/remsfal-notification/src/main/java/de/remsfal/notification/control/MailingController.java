@@ -10,10 +10,13 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 
+import de.remsfal.core.json.AddressJson;
+import de.remsfal.core.json.ContractorJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
 import de.remsfal.core.json.organization.OrganizationJson;
 import de.remsfal.core.json.project.ProjectJson;
+import de.remsfal.core.json.project.RentalUnitNodeDataJson;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.notification.control.parameter.StatusColor;
 import io.quarkus.mailer.Mail;
@@ -72,6 +75,14 @@ public class MailingController {
     @Inject
     @Location("issue-assigned.html")
     Template issueAssigned;
+
+    @Inject
+    @Location("quotation-request-created.html")
+    Template quotationRequestCreated;
+
+    @Inject
+    @Location("order-placed.html")
+    Template orderPlaced;
 
     public Uni<Void> sendWelcomeEmail(final UserModel recipient, final String link, final Locale locale) {
         logger.infov("Sending welcome email to {0}", recipient.getEmail());
@@ -229,5 +240,66 @@ public class MailingController {
         String html = setTemplateProperties(instance, Locale.ENGLISH).render();
         Mail mail = Mail.withHtml(to, subject, html);
         return sendWithAlias(mail, "issues");
+    }
+
+    // Contractor order management email methods
+
+    @WithSpan("MailingController.sendQuotationRequestCreatedEmail")
+    public Uni<Void> sendQuotationRequestCreatedEmail(final IssueEventJson event, final ContractorJson recipient,
+        final Locale locale) {
+        return sendContractorEmail(quotationRequestCreated, "quotation-request-created", event, recipient, locale);
+    }
+
+    @WithSpan("MailingController.sendOrderPlacedEmail")
+    public Uni<Void> sendOrderPlacedEmail(final IssueEventJson event, final ContractorJson recipient,
+        final Locale locale) {
+        return sendContractorEmail(orderPlaced, "order-placed", event, recipient, locale);
+    }
+
+    private Uni<Void> sendContractorEmail(final Template template, final String templateName,
+        final IssueEventJson event, final ContractorJson recipient, final Locale locale) {
+        logger.infov("Sending {0} email to contractor {1}", templateName, recipient.getId());
+        final String issueTitle = event.getIssue() != null ? event.getIssue().getTitle() : null;
+        final TemplateInstance instance = createContractorTemplateInstance(template, event, recipient, issueTitle);
+        final String subject = getSubject(templateName, locale) + ": " + issueTitle;
+        final String html = setTemplateProperties(instance, locale).render();
+        return sendWithAlias(Mail.withHtml(recipient.getEmail(), subject, html), "issues");
+    }
+
+    private TemplateInstance createContractorTemplateInstance(final Template template, final IssueEventJson event,
+        final ContractorJson recipient, final String issueTitle) {
+        final UserJson contact = event.getInitiator() != null ? event.getInitiator() : event.getActingUser();
+        final String orderLink = recipient.getOrganizationId() != null
+            ? frontendBaseUrl + "/contractor/orders/" + event.getIssueId()
+            : null;
+        return template
+            .data("name", recipient.getContactPerson() != null ? recipient.getContactPerson() : recipient.getName())
+            .data("projectTitle", event.getProject() != null ? event.getProject().getTitle() : null)
+            .data("issueTitle", issueTitle)
+            .data("scopeOfWork", event.getQuotationRequest() != null
+                ? event.getQuotationRequest().getScopeOfWork() : null)
+            .data("placeOfPerformance", formatAddress(event.getPlaceOfPerformance()))
+            .data("rentalUnit", formatRentalUnit(event.getRentalUnit()))
+            .data("contactName", contact != null ? contact.getName() : null)
+            .data("contactEmail", contact != null ? contact.getEmail() : null)
+            .data("showButton", orderLink != null)
+            .data("buttonLink", orderLink);
+    }
+
+    private static String formatAddress(final AddressJson address) {
+        if (address == null) {
+            return null;
+        }
+        return address.getAddressLine1() + ", " + address.getAddressLine2();
+    }
+
+    private static String formatRentalUnit(final RentalUnitNodeDataJson unit) {
+        if (unit == null) {
+            return null;
+        }
+        if (unit.getLocation() == null) {
+            return unit.getTitle();
+        }
+        return unit.getTitle() + " (" + unit.getLocation() + ")";
     }
 }
