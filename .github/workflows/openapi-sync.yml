@@ -45,7 +45,7 @@ jobs:
           repositories: remsfal-backend,remsfal-frontend
       - name: Identify merged PR
         id: backend-merge
-        uses: remsfal/.github/.github/actions/find-merged-pr@main
+        uses: remsfal/.github/.github/actions/find-merged-pr@3e38933225d957fd9ec2d401cb9639f4881cf228 # v1.0.0
         with:
           token: ${{ steps.generate-token.outputs.token }}
           sha: ${{ github.event.workflow_run.head_sha }}
@@ -69,7 +69,7 @@ jobs:
           fi
       - name: Select existing PR on target
         id: frontend-selection
-        uses: remsfal/.github/.github/actions/select-branch@main
+        uses: remsfal/.github/.github/actions/select-branch@3e38933225d957fd9ec2d401cb9639f4881cf228 # v1.0.0
         with:
           token: ${{ steps.generate-token.outputs.token }}
           repository: remsfal/remsfal-frontend
