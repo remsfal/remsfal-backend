@@ -4,11 +4,13 @@ import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.enterprise.inject.Instance;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import de.remsfal.core.api.ticketing.contractor.OrderBillingEndpoint;
 import de.remsfal.core.api.ticketing.contractor.OrderPlacementEndpoint;
 import de.remsfal.core.json.ticketing.OrderPlacementJson;
 import de.remsfal.core.json.ticketing.OrderPlacementListJson;
@@ -27,6 +29,14 @@ public class OrderPlacementResource extends AbstractTicketingResource implements
 
     @Inject
     OrderManagementController orderManagementController;
+
+    @Inject
+    Instance<OrderBillingResource> orderBillingResource;
+
+    @Override
+    public OrderBillingEndpoint getOrderBillingResource() {
+        return resourceContext.initResource(orderBillingResource.get());
+    }
 
     @Override
     public OrderPlacementListJson getOrderPlacements(final List<OrderPlacementStatus> status) {
