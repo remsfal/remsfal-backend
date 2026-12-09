@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+  http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+  http://www.liquibase.org/xml/ns/dbchangelog-ext
+  http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+  <changeSet id="remsfal-ticketing-017-order-billings" author="s0604557@htw-berlin.de">
+    <comment>Create order billings table</comment>
+    <sql>
+      CREATE TABLE IF NOT EXISTS order_billings (
+      issue_id UUID,
+      billing_id UUID,
+      placement_id UUID,
+      project_id UUID,
+      organization_id UUID,
+      contractor_id UUID,
+      invoice_number TEXT,
+      invoice_date TIMESTAMP,
+      net_amount FLOAT,
+      gross_amount FLOAT,
+      currency TEXT,
+      early_payment_discount FLOAT,
+      status TEXT,
+      invoice_document_id UUID,
+      created_at TIMESTAMP,
+      modified_at TIMESTAMP,
+      PRIMARY KEY (issue_id, billing_id)
+      ) WITH CLUSTERING ORDER BY (billing_id DESC);
+    </sql>
+    <rollback>
+      <sql>DROP TABLE IF EXISTS order_billings;</sql>
+    </rollback>
+  </changeSet>
+
+</databaseChangeLog>

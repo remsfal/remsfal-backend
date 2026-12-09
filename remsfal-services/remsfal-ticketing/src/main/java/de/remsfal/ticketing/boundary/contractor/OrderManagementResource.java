@@ -43,7 +43,7 @@ public class OrderManagementResource extends AbstractTicketingResource implement
 
     @Inject
     Instance<ContractorIssueRequestResource> issueRequestResource;
-
+    
     @Override
     public QuotationRequestResource getQuotationRequestResource() {
         return resourceContext.initResource(quotationRequestResource.get());

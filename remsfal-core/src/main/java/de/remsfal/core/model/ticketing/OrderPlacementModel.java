@@ -13,7 +13,8 @@ public interface OrderPlacementModel extends OrderProcessModel {
         PLACED,
         CONFIRMED,
         REJECTED,
-        WITHDRAWN
+        WITHDRAWN,
+        COMPLETED
     }
 
     UUID getQuotationId();

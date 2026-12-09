@@ -252,5 +252,4 @@ public class OrderPlacementEntity extends AbstractEntity implements OrderPlaceme
     public void setAttachmentIds(final List<UUID> attachmentIds) {
         this.attachmentIds = attachmentIds;
     }
-
 }
