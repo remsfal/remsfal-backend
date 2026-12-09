@@ -25,7 +25,7 @@ jobs:
     if: github.repository == 'remsfal/remsfal-backend' && github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The commit built by the CD Build, not the current head of main
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -37,7 +37,7 @@ jobs:
 
       - name: Generate a token
         id: generate-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.REMSFAL_BOT_ID }}
           private-key: ${{ secrets.REMSFAL_BOT_KEY }}
@@ -77,7 +77,7 @@ jobs:
 
       - name: Checkout Frontend at existing PR branch
         if: steps.frontend-selection.outputs.pr-branch != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: remsfal/remsfal-frontend
           ref: ${{ steps.frontend-selection.outputs.pr-branch }}
@@ -85,7 +85,7 @@ jobs:
           path: remsfal-frontend
       - name: Checkout Frontend at main branch
         if: steps.frontend-selection.outputs.pr-branch == ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: remsfal/remsfal-frontend
           ref: main
