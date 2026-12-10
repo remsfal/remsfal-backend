@@ -132,7 +132,7 @@ public class GoogleAuthenticator implements OidcAuthenticator {
         }
         final GoogleIdToken verified;
         try {
-            verified = tokenVerifier.verify(idToken);
+            verified = verifyNativeIdToken(idToken);
         } catch (IllegalArgumentException | IOException e) {
             throw new UnauthorizedException("Malformed ID token", e);
         } catch (GeneralSecurityException e) {
@@ -144,6 +144,17 @@ public class GoogleAuthenticator implements OidcAuthenticator {
         validateClaims(verified, getAllowedAudiences());
         validateNonce(verified, nonce);
         return toIdentity(verified.getPayload());
+    }
+
+    /**
+     * Verifies the signature (Google public keys), the issuer and the expiry of a natively obtained ID token.
+     * Package-private so that tests can verify the remaining checks without a token signed by Google.
+     *
+     * @param idToken the raw ID token (JWT)
+     * @return the parsed ID token, or {@code null} if it is invalid
+     */
+    GoogleIdToken verifyNativeIdToken(final String idToken) throws GeneralSecurityException, IOException {
+        return tokenVerifier.verify(idToken);
     }
 
     /**
