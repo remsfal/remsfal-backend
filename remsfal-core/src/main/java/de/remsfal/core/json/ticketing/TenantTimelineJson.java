@@ -39,6 +39,7 @@ public abstract class TenantTimelineJson extends AbstractTimelineJson {
             .senderRole(model.getSenderRole())
             .purpose(model.getPurpose())
             .message(model.getMessage())
+            .appointment(AppointmentJson.valueOf(model.getAppointment()))
             .createdAt(model.getCreatedAt())
             .modifiedAt(model.getModifiedAt());
         // projectId and attachmentIds are omitted

@@ -15,6 +15,7 @@ import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.project.ProjectJson;
 import de.remsfal.core.json.project.RentalAgreementJson;
 import de.remsfal.core.json.project.RentalUnitNodeDataJson;
+import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.json.ticketing.ChatMessageJson;
 import de.remsfal.core.json.ticketing.IssueJson;
 import de.remsfal.core.json.ticketing.OrderPlacementJson;
@@ -55,7 +56,12 @@ public interface IssueEventJson extends EventHeaderJson {
         QUOTATION_REQUEST_STATUS_CHANGED,
         QUOTATION_CREATED,
         ORDER_PLACED,
-        ORDER_PLACEMENT_STATUS_CHANGED
+        ORDER_PLACEMENT_STATUS_CHANGED,
+        APPOINTMENT_REQUESTED,
+        APPOINTMENT_SCHEDULED,
+        APPOINTMENT_REJECTED,
+        APPOINTMENT_CANCELLED,
+        APPOINTMENT_WITHDRAWN
     }
 
     IssueEventType getIssueEventType();
@@ -176,4 +182,12 @@ public interface IssueEventJson extends EventHeaderJson {
      */
     @Nullable
     OrderPlacementJson getOrderPlacement();
+
+    /**
+     * The appointment coordination this event relates to. Set for {@link IssueEventType#APPOINTMENT_REQUESTED},
+     * {@link IssueEventType#APPOINTMENT_SCHEDULED}, {@link IssueEventType#APPOINTMENT_REJECTED},
+     * {@link IssueEventType#APPOINTMENT_CANCELLED} and {@link IssueEventType#APPOINTMENT_WITHDRAWN}.
+     */
+    @Nullable
+    AppointmentJson getAppointment();
 }
