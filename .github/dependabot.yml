@@ -9,7 +9,11 @@ updates:
       interval: "weekly"
   # Enable version updates for GitHub actions
   - package-ecosystem: "github-actions"
-    directory: "/.github/workflows"
+    # "/" covers .github/workflows; local composite actions must be listed explicitly
+    directories:
+      - "/"
+      - "/.github/actions/build-remsfal"
+      - "/.github/actions/build-frontend"
     schedule:
       interval: "weekly"
     # Labels on pull requests for version updates only; "dependencies" groups them in the release notes
