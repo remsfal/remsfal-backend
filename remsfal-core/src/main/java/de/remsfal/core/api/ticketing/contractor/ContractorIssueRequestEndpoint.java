@@ -49,7 +49,8 @@ public interface ContractorIssueRequestEndpoint {
     @Operation(summary = "Create a new request to the tenant about an issue.",
         description = "Records the request, optionally with file attachments, in both the contractor's and the"
             + " tenant's timeline for the issue. Attachments are stored once on the issue and referenced"
-            + " from both timelines.")
+            + " from both timelines. With type APPOINTMENT the request proposes 2 to 5 time slots to the"
+            + " tenant; only one open appointment request per issue and organization is allowed.")
     @RequestBody(
         required = true,
         content = @Content(
@@ -73,6 +74,7 @@ public interface ContractorIssueRequestEndpoint {
     @APIResponse(responseCode = "401", description = "No user authentication provided via session cookie")
     @APIResponse(responseCode = "403", description = "User does not have permission to access this request")
     @APIResponse(responseCode = "404", description = "The issue does not exist")
+    @APIResponse(responseCode = "409", description = "An appointment request is already open for this issue")
     IssueRequestJson createRequest(
         @Parameter(description = "ID of the issue", required = true)
         @PathParam("issueId") @NotNull UUID issueId,

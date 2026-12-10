@@ -5,6 +5,11 @@ import java.util.UUID;
 
 public interface IssueRequestModel {
 
+    enum IssueRequestType {
+        MESSAGE,
+        APPOINTMENT
+    }
+
     UUID getIssueRequestId();
 
     UUID getIssueId();
@@ -13,7 +18,11 @@ public interface IssueRequestModel {
 
     UUID getAgreementId();
 
+    IssueRequestType getType();
+
     String getMessage();
+
+    AppointmentModel getAppointment();
 
     Instant getCreatedAt();
 

@@ -5,6 +5,7 @@ import de.remsfal.core.api.ticketing.tenant.TenantIssueRequestEndpoint;
 import de.remsfal.core.json.ticketing.ImmutableIssueRequestListJson;
 import de.remsfal.core.json.ticketing.IssueRequestJson;
 import de.remsfal.core.json.ticketing.IssueRequestListJson;
+import de.remsfal.core.json.ticketing.IssueRequestResponseJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.ticketing.boundary.AbstractTicketingResource;
 import de.remsfal.ticketing.control.IssueRequestController;
@@ -51,8 +52,8 @@ public class TenantIssueRequestResource extends AbstractTicketingResource implem
     public void answerRequest(final UUID issueId, final UUID requestId, final MultipartFormDataInput input) {
         checkTenancyIssueAccessPermissions(issueId);
 
-        final IssueRequestJson response = MultipartAttachmentProcessor.extractJsonPart(
-            input, "response", IssueRequestJson.class);
+        final IssueRequestResponseJson response = MultipartAttachmentProcessor.extractJsonPart(
+            input, "response", IssueRequestResponseJson.class);
         validateResponse(response);
 
         final List<UUID> attachmentIds = collectAttachmentIds(issueId, input, UserContext.TENANT);
@@ -65,8 +66,8 @@ public class TenantIssueRequestResource extends AbstractTicketingResource implem
         }
     }
 
-    private void validateResponse(final IssueRequestJson response) {
-        final Set<ConstraintViolation<IssueRequestJson>> violations = validator.validate(response);
+    private void validateResponse(final IssueRequestResponseJson response) {
+        final Set<ConstraintViolation<IssueRequestResponseJson>> violations = validator.validate(response);
         if (!violations.isEmpty()) {
             final String errorMessages = violations.stream()
                 .map(ConstraintViolation::getMessage)
