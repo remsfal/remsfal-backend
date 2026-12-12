@@ -165,7 +165,8 @@ class SessionManagerTest {
         // Assert
         assertEquals("access.jwt", cookie.getValue());
         assertEquals(SessionManager.ACCESS_COOKIE_NAME, cookie.getName());
-        assertFalse(cookie.isHttpOnly());
+        assertTrue(cookie.isHttpOnly());
+        assertTrue(cookie.isSecure());
         assertTrue(cookie.getPath().startsWith("/"));
     }
 
@@ -185,9 +186,26 @@ class SessionManagerTest {
         assertEquals(SessionManager.REFRESH_COOKIE_NAME, cookie.getName());
         assertEquals("refresh.jwt", cookie.getValue());
         assertTrue(cookie.isHttpOnly());
+        assertTrue(cookie.isSecure());
         assertTrue(cookie.getPath().startsWith("/api"));
 
         verify(controller).createRefreshToken(eq(TestData.USER_ID), any(UUID.class));
+    }
+
+    @Test
+    void test_removalCookie_keepsSessionCookieAttributes() {
+        NewCookie access = sessionManager.removalCookie(SessionManager.ACCESS_COOKIE_NAME);
+        NewCookie refresh = sessionManager.removalCookie(SessionManager.REFRESH_COOKIE_NAME);
+
+        for (NewCookie cookie : new NewCookie[] {access, refresh}) {
+            assertEquals("", cookie.getValue());
+            assertEquals(0, cookie.getMaxAge());
+            assertTrue(cookie.isHttpOnly());
+            assertTrue(cookie.isSecure());
+            assertTrue(cookie.getPath().endsWith(";SameSite=Strict"));
+        }
+        assertTrue(access.getPath().startsWith("/;"));
+        assertTrue(refresh.getPath().startsWith("/api;"));
     }
 
     @Test

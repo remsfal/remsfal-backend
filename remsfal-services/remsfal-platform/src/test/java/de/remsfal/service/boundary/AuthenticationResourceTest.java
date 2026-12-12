@@ -247,10 +247,14 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             .cookie("remsfal_access_token", RestAssuredMatchers.detailedCookie()
                     .path("/")
                     .sameSite("Strict")
+                    .httpOnly(true)
+                    .secured(true)
                     .maxAge(0))
             .cookie("remsfal_refresh_token", RestAssuredMatchers.detailedCookie()
                     .path("/api")
                     .sameSite("Strict")
+                    .httpOnly(true)
+                    .secured(true)
                     .maxAge(0));
     }
 
@@ -310,10 +314,12 @@ class AuthenticationResourceTest extends AbstractResourceTest {
             .cookie("remsfal_access_token", RestAssuredMatchers.detailedCookie()
                     .path("/")
                     .sameSite("Strict")
+                    .httpOnly(true)
                     .secured(true))
             .cookie("remsfal_refresh_token", RestAssuredMatchers.detailedCookie()
                     .path("/api")
                     .sameSite("Strict")
+                    .httpOnly(true)
                     .secured(true));
     }
 
