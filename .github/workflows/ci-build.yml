@@ -26,12 +26,9 @@ jobs:
           fi
           echo "Source branch '$HEAD_REF' is valid."
       - name: Check that the branch name only uses allowed characters
-        run: |
-          if ! LC_ALL=C grep -qE '^[A-Za-z0-9._+/-]+$' <<< "$HEAD_REF"; then
-            echo "::error::Branch name '$HEAD_REF' may only contain A-Z, a-z, 0-9, '.', '_', '-', '+' and '/' (no umlauts or spaces)."
-            exit 1
-          fi
-          echo "Branch name '$HEAD_REF' is valid."
+        uses: remsfal/.github/.github/actions/check-branch-name@e1862f48e8c5be5360aa472700d6befef82ff26b # v1.0.2
+        with:
+          branch: ${{ github.head_ref }}
       - name: Check that external pull requests do not modify .github
         if: github.event.pull_request.head.repo.full_name != github.repository
         env:
