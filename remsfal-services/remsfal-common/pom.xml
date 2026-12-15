@@ -56,6 +56,11 @@
             <groupId>com.twelvemonkeys.imageio</groupId>
             <artifactId>imageio-webp</artifactId>
         </dependency>
+        <!-- iCalendar (RFC 5545) generation for appointment files -->
+        <dependency>
+            <groupId>org.mnode.ical4j</groupId>
+            <artifactId>ical4j</artifactId>
+        </dependency>
         <!-- TEST dependencies -->
         <dependency>
             <groupId>de.remsfal</groupId>

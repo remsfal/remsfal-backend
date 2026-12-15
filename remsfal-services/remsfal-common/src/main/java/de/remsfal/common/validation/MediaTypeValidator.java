@@ -21,7 +21,8 @@ public final class MediaTypeValidator {
         MediaType.valueOf("video/mp4"),
         MediaType.valueOf("application/pdf"),
         MediaType.APPLICATION_JSON_TYPE,
-        MediaType.APPLICATION_XML_TYPE
+        MediaType.APPLICATION_XML_TYPE,
+        MediaType.valueOf("text/calendar")
     );
 
     private MediaTypeValidator() {

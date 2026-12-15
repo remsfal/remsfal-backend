@@ -14,6 +14,7 @@ import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.ImmutableUserJson;
+import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.json.ticketing.ChatMessageJson;
 import de.remsfal.core.json.ticketing.ImmutableChatMessageJson;
 import de.remsfal.core.json.ticketing.IssueJson;
@@ -22,6 +23,7 @@ import de.remsfal.core.json.ticketing.QuotationJson;
 import de.remsfal.core.json.ticketing.QuotationRequestJson;
 import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.model.UserModel;
+import de.remsfal.core.model.ticketing.AppointmentModel;
 import de.remsfal.core.model.ticketing.IssueModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -177,6 +179,24 @@ public class IssueEventProducer {
             .confirmor(UserJson.valueOf(confirmor))
             .contractor(ImmutableContractorJson.builder().id(orderPlacement.getContractorId()).build())
             .orderPlacement(orderPlacement)
+            .build();
+        emit(event);
+    }
+
+    /**
+     * Sends an appointment coordination event ({@code APPOINTMENT_*}) for the given contractor. The contractor's
+     * organization is always set, since the platform contractor may not be linked to an organization.
+     */
+    public void sendAppointmentEvent(final IssueEventType type, final IssueModel issue,
+        final AppointmentModel appointment, final UUID contractorId, final UUID organizationId,
+        final UserModel actor) {
+        if (issue == null) {
+            logger.warn(SKIPPING_ISSUE_EVENT_BECAUSE_ISSUE_IS_NULL);
+            return;
+        }
+        final IssueEventJson event = baseBuilder(type, issue, actor)
+            .appointment(AppointmentJson.valueOf(appointment))
+            .contractor(ImmutableContractorJson.builder().id(contractorId).organizationId(organizationId).build())
             .build();
         emit(event);
     }

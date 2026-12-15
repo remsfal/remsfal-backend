@@ -19,7 +19,9 @@ class IssueRequestJsonTest {
             @Override public UUID getIssueId() { return issueId; }
             @Override public UUID getOrganizationId() { return organizationId; }
             @Override public UUID getAgreementId() { return agreementId; }
-            @Override public String getMessage() { return message; }
+                        @Override public IssueRequestType getType() { return null; }
+@Override public String getMessage() { return message; }
+            @Override public de.remsfal.core.model.ticketing.AppointmentModel getAppointment() { return null; }
             @Override public Instant getCreatedAt() { return createdAt; }
             @Override public Instant getModifiedAt() { return modifiedAt; }
         };

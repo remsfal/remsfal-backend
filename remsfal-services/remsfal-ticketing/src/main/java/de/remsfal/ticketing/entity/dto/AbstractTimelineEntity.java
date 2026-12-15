@@ -1,6 +1,8 @@
 package de.remsfal.ticketing.entity.dto;
 
+import de.remsfal.core.json.ticketing.AppointmentJson;
 import de.remsfal.core.model.UserContext;
+import de.remsfal.core.model.ticketing.AppointmentModel;
 import de.remsfal.core.model.ticketing.MessagePurpose;
 
 import jakarta.nosql.Column;
@@ -27,6 +29,11 @@ public abstract class AbstractTimelineEntity extends AbstractEntity {
 
     @Column("message")
     protected String message;
+
+    // Named differently from the getAppointment()/setAppointment(AppointmentModel) domain accessors below:
+    // JNoSQL Lite picks a field's reader by name match alone ("get" + field name), see IssueEntity.
+    @Column("payload")
+    protected String payloadJson;
 
     public List<UUID> getAttachmentIds() {
         return attachmentIds;
@@ -82,6 +89,23 @@ public abstract class AbstractTimelineEntity extends AbstractEntity {
 
     public void setMessage(final String message) {
         this.message = message;
+    }
+
+    public AppointmentJson getAppointment() {
+        return readAppointmentPayload(payloadJson);
+    }
+
+    public void setAppointment(final AppointmentModel appointment) {
+        this.payloadJson = writeAppointmentPayload(appointment);
+    }
+
+    // Getter/setter for the raw JSON string, required by JNoSQL Lite for field read/write access
+    public String getPayloadJson() {
+        return payloadJson;
+    }
+
+    public void setPayloadJson(final String payloadJson) {
+        this.payloadJson = payloadJson;
     }
 
 }

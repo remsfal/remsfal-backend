@@ -85,8 +85,7 @@ public class SessionManager {
 
         String jwt = jwtManager.createAccessToken(user, projectRoles, organizationRoles, tenancyProjects,
             accessTokenTimeout.getSeconds());
-        return buildCookie(ACCESS_COOKIE_NAME, jwt, (int) accessTokenTimeout.getSeconds(), false,
-            accessTokenCookiePath);
+        return buildCookie(ACCESS_COOKIE_NAME, jwt, (int) accessTokenTimeout.getSeconds(), accessTokenCookiePath);
     }
 
     /**
@@ -110,8 +109,7 @@ public class SessionManager {
 
         String jwt = jwtManager.createRefreshToken(userId, userEmail, newRefreshTokenId.toString(),
             refreshTokenTimeout.getSeconds());
-        return buildCookie(REFRESH_COOKIE_NAME, jwt, (int) refreshTokenTimeout.getSeconds(), true,
-            refreshTokenCookiePath);
+        return buildCookie(REFRESH_COOKIE_NAME, jwt, (int) refreshTokenTimeout.getSeconds(), refreshTokenCookiePath);
     }
 
     /**
@@ -148,11 +146,14 @@ public class SessionManager {
         }
     }
 
-    /** Builds a new cookie with the given parameters */
-    private NewCookie buildCookie(final String name, final String value, int maxAge, boolean httpOnly,
-        String cookiePath) {
+    /**
+     * Builds a session cookie. Session cookies are never readable by JavaScript and only sent over HTTPS;
+     * the removal cookies use the same attributes.
+     */
+    private NewCookie buildCookie(final String name, final String value, final int maxAge,
+        final String cookiePath) {
         return new NewCookie.Builder(name).value(value).path(cookiePath + getSameSiteWorkaround())
-            .httpOnly(httpOnly).secure(true).maxAge(maxAge).build();
+            .httpOnly(true).secure(true).maxAge(maxAge).build();
     }
 
     @Transactional
@@ -174,9 +175,7 @@ public class SessionManager {
      */
     public NewCookie removalCookie(String cookieName) {
         String cookiePath = ACCESS_COOKIE_NAME.equals(cookieName) ? accessTokenCookiePath : refreshTokenCookiePath;
-        return new NewCookie.Builder(cookieName).value("").path(cookiePath + getSameSiteWorkaround())
-            // sameSite is currently not supported
-            .sameSite(sessionCookieSameSite).maxAge(0).build();
+        return buildCookie(cookieName, "", 0, cookiePath);
     }
 
     /**
