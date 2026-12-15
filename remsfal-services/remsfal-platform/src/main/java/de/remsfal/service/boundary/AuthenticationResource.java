@@ -40,6 +40,8 @@ public class AuthenticationResource extends AbstractAuthenticationResource imple
 
     static final String APPLE_APP_ID = "apple";
 
+    static final String GOOGLE_APP_ID = "google";
+
     @ConfigProperty(name = "de.remsfal.auth.dev-login.enabled", defaultValue = "false")
     public boolean devLoginEnabled;
 
@@ -201,12 +203,16 @@ public class AuthenticationResource extends AbstractAuthenticationResource imple
     @Timed("checks_timer_token")
     public Response token(final String appId, final String appToken, final Boolean devService,
         final String authorizationCode, final String nonce, final String givenName, final String familyName) {
-        if (!APPLE_APP_ID.equals(appId)) {
+        final ExternalIdentity identity;
+        if (APPLE_APP_ID.equals(appId)) {
+            identity = appleAuthenticator
+                .authenticateNative(appToken, authorizationCode, nonce)
+                .withName(givenName, familyName);
+        } else if (GOOGLE_APP_ID.equals(appId)) {
+            identity = googleAuthenticator.authenticateNative(appToken, nonce);
+        } else {
             return Response.status(Response.Status.NOT_IMPLEMENTED).build();
         }
-        final ExternalIdentity identity = appleAuthenticator
-            .authenticateNative(appToken, authorizationCode, nonce)
-            .withName(givenName, familyName);
         return Response.noContent().cookie(sessionCookies(authenticate(identity))).build();
     }
 
