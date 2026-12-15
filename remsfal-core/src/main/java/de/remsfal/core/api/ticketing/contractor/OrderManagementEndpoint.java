@@ -60,4 +60,7 @@ public interface OrderManagementEndpoint {
     @Path("/{issueId}/" + ContractorIssueRequestEndpoint.SERVICE)
     ContractorIssueRequestEndpoint getIssueRequestResource();
 
+    @Path("/{issueId}/" + ContractorAppointmentEndpoint.SERVICE)
+    ContractorAppointmentEndpoint getAppointmentResource();
+
 }

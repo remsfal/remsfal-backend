@@ -1,7 +1,9 @@
 package de.remsfal.notification.boundary.eventing;
 
+import de.remsfal.core.json.ContractorJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
+import de.remsfal.core.json.project.TenantJson;
 import de.remsfal.notification.control.EmailSettingsController;
 import de.remsfal.notification.control.MailingController;
 import io.smallrye.common.annotation.Blocking;
@@ -12,7 +14,11 @@ import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.jboss.logging.Logger;
 
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Kafka consumer for enriched issue events. Triggers email notifications based on event type.
@@ -49,6 +55,15 @@ public class IssueEventConsumer {
                 break;
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
+                break;
+            case APPOINTMENT_REQUESTED, APPOINTMENT_WITHDRAWN, APPOINTMENT_CANCELLED:
+                processUni = handleAppointment(event, true, false);
+                break;
+            case APPOINTMENT_SCHEDULED:
+                processUni = handleAppointment(event, true, true);
+                break;
+            case APPOINTMENT_REJECTED:
+                processUni = handleAppointment(event, false, true);
                 break;
             default:
                 logger.warnv("Unhandled issue event type: {0} (issueId={1})",
@@ -101,6 +116,38 @@ public class IssueEventConsumer {
             && (event.getAssignee() == null
             || !event.getActingUser().getEmail().equals(event.getAssignee().getEmail()))) {
             result = result.chain(v -> mailingController.sendIssueAssignedEmail(event, event.getActingUser()));
+        }
+        return result;
+    }
+
+    /**
+     * Notifies the tenants of the issue's rental agreement and/or the contractor about an appointment event.
+     */
+    private Uni<Void> handleAppointment(final IssueEventJson event, final boolean notifyTenants,
+        final boolean notifyContractor) {
+        logger.infov("Handling {0} for issue: {1}", event.getIssueEventType(), event.getIssueId());
+        if (event.getAppointment() == null || event.getAppointment().getStatus() == null) {
+            logger.warnv("Skipping appointment event without appointment (issueId={0})", event.getIssueId());
+            return Uni.createFrom().voidItem();
+        }
+        Uni<Void> result = Uni.createFrom().voidItem();
+        if (notifyTenants && event.getRentalAgreement() != null && event.getRentalAgreement().getTenants() != null) {
+            for (final TenantJson tenant : event.getRentalAgreement().getTenants()) {
+                if (tenant.getEmail() != null && !tenant.getEmail().isBlank()
+                    && emailSettingsController.isEnabled(tenant.getUserId(), event.getIssueEventType())) {
+                    final String name = Stream.of(tenant.getFirstName(), tenant.getLastName())
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.joining(" "));
+                    result = result.chain(v -> mailingController.sendAppointmentEmail(event, tenant.getEmail(),
+                        name, Locale.GERMAN));
+                }
+            }
+        }
+        final ContractorJson contractor = event.getContractor();
+        if (notifyContractor && contractor != null && contractor.getEmail() != null
+            && !contractor.getEmail().isBlank()) {
+            result = result.chain(v -> mailingController.sendAppointmentEmail(event, contractor.getEmail(),
+                contractor.getName(), Locale.GERMAN));
         }
         return result;
     }

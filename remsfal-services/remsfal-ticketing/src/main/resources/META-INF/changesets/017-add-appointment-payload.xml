@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                                       http://www.liquibase.org/xml/ns/dbchangelog-ext
+                                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <changeSet id="remsfal-ticketing-017-add-appointment-payload" author="alexander.stanik@htw-berlin.de">
+        <comment>Issue requests get a type and a JSON payload column for structured content such as proposed
+                 appointment time slots. Both timelines get the same JSON payload column, so the complete
+                 appointment coordination is documented there in structured form.</comment>
+        <sql>ALTER TABLE issue_requests ADD type TEXT;</sql>
+        <sql>ALTER TABLE issue_requests ADD payload TEXT;</sql>
+        <sql>ALTER TABLE tenant_timelines ADD payload TEXT;</sql>
+        <sql>ALTER TABLE contractor_timelines ADD payload TEXT;</sql>
+        <rollback>
+            <sql>ALTER TABLE issue_requests DROP type;</sql>
+            <sql>ALTER TABLE issue_requests DROP payload;</sql>
+            <sql>ALTER TABLE tenant_timelines DROP payload;</sql>
+            <sql>ALTER TABLE contractor_timelines DROP payload;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
