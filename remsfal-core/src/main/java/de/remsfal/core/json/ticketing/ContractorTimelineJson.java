@@ -56,6 +56,7 @@ public abstract class ContractorTimelineJson extends AbstractTimelineJson implem
             .senderRole(model.getSenderRole())
             .purpose(model.getPurpose())
             .message(model.getMessage())
+            .appointment(AppointmentJson.valueOf(model.getAppointment()))
             .createdAt(model.getCreatedAt())
             .modifiedAt(model.getModifiedAt());
 
