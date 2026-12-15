@@ -7,21 +7,22 @@ on:
 
 permissions:
   contents: read
-  actions: read # required for atifact download
-  pull-requests: write # required to set PR status
+  actions: read # required for artifact download
+  pull-requests: read # required to find the pull request; SonarCloud decorates it through its own GitHub App
 
 jobs:
   sonar-cloud-analysis:
     name: "Sonar Cloud Build"
     runs-on: ubuntu-latest
-    # dependabot should not have SONAR_TOKEN
-    if: github.actor != 'dependabot[bot]' && github.repository == 'remsfal/remsfal-backend' && github.event.workflow_run.conclusion == 'success'
+    # Runs triggered by Dependabot only receive Dependabot secrets, so SONAR_TOKEN would be empty and the scan
+    # would fail. This only skips those runs and is no access control: fork pull requests are handled below.
+    if: github.event.workflow_run.actor.login != 'dependabot[bot]' && github.repository == 'remsfal/remsfal-backend' && github.event.workflow_run.conclusion == 'success'
 
     steps:
       # Fork PR code is only checked out as data for the scanner. Maven itself must not
       # evaluate any fork-controlled build config (see "Use trusted Maven build config").
       - name: Checkout at triggering commit (read-only)
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.workflow_run.head_repository.full_name }}
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -29,7 +30,7 @@ jobs:
           persist-credentials: false
           allow-unsafe-pr-checkout: true
       - name: Download Coverage Report from CI Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -45,7 +46,7 @@ jobs:
             exit 1
           fi
       - name: Download Checkstyle Report from CI Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +62,7 @@ jobs:
             exit 1
           fi
       - name: Download Compiled Classes from CI Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -109,11 +110,18 @@ jobs:
           echo "number=$(echo "$pr_json" | jq -r '.number')" >> "$GITHUB_OUTPUT"
           echo "headRef=$(echo "$pr_json" | jq -r '.headRef')" >> "$GITHUB_OUTPUT"
           echo "baseRef=$(echo "$pr_json" | jq -r '.baseRef')" >> "$GITHUB_OUTPUT"
+      # The head branch is passed to the scanner below. A fork can remove the same check from its own
+      # CI Build, so it is repeated here with the shared action (never a local ./.github/actions path,
+      # which would run the fork's checked-out version).
+      - name: Check that the branch name only uses allowed characters
+        if: ${{ github.event.workflow_run.event == 'pull_request' }}
+        uses: remsfal/.github/.github/actions/check-branch-name@e1862f48e8c5be5360aa472700d6befef82ff26b # v1.0.2
+        with:
+          branch: ${{ steps.pr_by_branch.outputs.headRef }}
       - name: SonarCloud Scan (PR decoration)
         if: ${{ github.event.workflow_run.event == 'pull_request' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           PR_NUMBER: ${{ steps.pr_by_branch.outputs.number }}
           PR_HEAD_REF: ${{ steps.pr_by_branch.outputs.headRef }}

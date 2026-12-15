@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import de.remsfal.core.api.ticketing.ContractorTimelineEndpoint;
+import de.remsfal.core.api.ticketing.contractor.ContractorAppointmentEndpoint;
 import de.remsfal.core.api.ticketing.contractor.ContractorIssueRequestEndpoint;
 import de.remsfal.core.api.ticketing.contractor.OrderManagementEndpoint;
 import de.remsfal.core.api.ticketing.contractor.OrderPlacementEndpoint;
@@ -43,6 +44,9 @@ public class OrderManagementResource extends AbstractTicketingResource implement
 
     @Inject
     Instance<ContractorIssueRequestResource> issueRequestResource;
+
+    @Inject
+    Instance<ContractorAppointmentResource> appointmentResource;
 
     @Override
     public QuotationRequestResource getQuotationRequestResource() {
@@ -82,6 +86,11 @@ public class OrderManagementResource extends AbstractTicketingResource implement
     @Override
     public ContractorIssueRequestEndpoint getIssueRequestResource() {
         return resourceContext.initResource(issueRequestResource.get());
+    }
+
+    @Override
+    public ContractorAppointmentEndpoint getAppointmentResource() {
+        return resourceContext.initResource(appointmentResource.get());
     }
 
 }

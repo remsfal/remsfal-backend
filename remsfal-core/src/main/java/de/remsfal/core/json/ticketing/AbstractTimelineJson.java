@@ -1,6 +1,7 @@
 package de.remsfal.core.json.ticketing;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
@@ -80,6 +81,14 @@ public abstract class AbstractTimelineJson implements TimelineModel {
     @Nullable
     @Override
     public abstract String getMessage();
+
+    @Null
+    @Nullable
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(readOnly = true, description = "Structured appointment data if this entry documents an appointment"
+        + " coordination")
+    @Override
+    public abstract AppointmentJson getAppointment();
 
     @Null
     @Nullable
