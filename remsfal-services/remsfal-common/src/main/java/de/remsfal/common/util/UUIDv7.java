@@ -28,7 +28,7 @@ import java.util.UUID;
  *
  *  unix_ts_ms : 48-bit big-endian unsigned Unix epoch in milliseconds
  *  ver        :  4-bit version field set to 0b0111 (= 7)
- *  rand_a     : 12-bit pseudo-random data
+ *  rand_a     : 12-bit sequence counter, randomly seeded per millisecond
  *  var        :  2-bit variant field set to 0b10 (RFC 4122 / RFC 9562)
  *  rand_b     : 62-bit pseudo-random data
  * </pre>
@@ -71,6 +71,15 @@ public final class UUIDv7 {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** Largest value of the 12-bit {@code rand_a} field, used here as sequence counter. */
+    private static final int MAX_SEQUENCE = 0x0FFF;
+
+    /** Upper bound for the random start of the sequence in a new millisecond (leaves headroom). */
+    private static final int SEQUENCE_SEED_BOUND = 0x0800;
+
+    private static long lastTimestamp = -1L;
+    private static int lastSequence;
+
     private UUIDv7() {
         // Utility class — not instantiable
     }
@@ -79,21 +88,39 @@ public final class UUIDv7 {
      * Generates a new time-ordered UUID (version 7).
      *
      * <p>The 48 most significant bits are filled with the current Unix epoch in
-     * milliseconds, ensuring that every UUID generated later is lexicographically
-     * greater than any UUID generated earlier (within the resolution of
-     * {@link System#currentTimeMillis()}).
-     * The remaining bits are filled with cryptographically strong random data.</p>
+     * milliseconds. The 12-bit {@code rand_a} field is used as a monotonic sequence
+     * counter (RFC 9562, section 6.2, method 1): it starts at a random value in each
+     * new millisecond and is incremented for every further UUID generated within the
+     * same millisecond. If it overflows, or if the system clock moves backwards, the
+     * timestamp is advanced from the last one used. This guarantees that every UUID
+     * generated later by this JVM is strictly greater than any UUID generated earlier.
+     * The remaining 62 bits are filled with cryptographically strong random data.</p>
      *
      * @return a new UUIDv7 instance
      */
     public static UUID randomUUID() {
-        long timestamp = System.currentTimeMillis();
+        final long timestamp;
+        final int sequence;
+        synchronized (UUIDv7.class) {
+            final long now = System.currentTimeMillis();
+            if (now > lastTimestamp) {
+                lastTimestamp = now;
+                lastSequence = RANDOM.nextInt(SEQUENCE_SEED_BOUND);
+            } else if (lastSequence < MAX_SEQUENCE) {
+                lastSequence++;
+            } else {
+                lastTimestamp++;
+                lastSequence = RANDOM.nextInt(SEQUENCE_SEED_BOUND);
+            }
+            timestamp = lastTimestamp;
+            sequence = lastSequence;
+        }
 
         // Most significant 64 bits:
-        // [48-bit unix_ts_ms][4-bit version = 0111][12-bit rand_a]
+        // [48-bit unix_ts_ms][4-bit version = 0111][12-bit rand_a (sequence)]
         long msb = (timestamp << 16)
             | 0x7000L
-            | (RANDOM.nextLong() & 0x0FFFL);
+            | sequence;
 
         // Least significant 64 bits:
         // [2-bit variant = 10][62-bit rand_b]
