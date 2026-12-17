@@ -8,12 +8,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.eclipse.microprofile.reactive.messaging.Message;
@@ -32,6 +34,7 @@ import de.remsfal.core.json.project.ImmutableProjectJson;
 import de.remsfal.core.json.ticketing.ImmutableChatMessageJson;
 import de.remsfal.core.json.ticketing.ImmutableIssueJson;
 import io.quarkus.mailer.MockMailbox;
+import io.smallrye.mutiny.Uni;
 import de.remsfal.core.json.ticketing.IssueJson;
 import de.remsfal.core.model.ticketing.IssueModel.IssueStatus;
 import de.remsfal.core.model.ticketing.IssueModel.IssueType;
@@ -94,7 +97,7 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
         consumer.consumeIssueEvent(Message.of(view.withActingUser(active)
             .withChatViewedAt(flushAt.minusSeconds(5)).withChatReadThrough(null))).toCompletableFuture().join();
         assertEquals(0, mailbox.getTotalMessagesSent());
-        chatNotifications.flushAt(flushAt);
+        chatNotifications.flushAt(flushAt).await().atMost(Duration.ofSeconds(10));
 
         assertEquals(2, mailbox.getTotalMessagesSent());
         final var germanMail = mailbox.getMessagesSentTo(german.getEmail()).getFirst();
@@ -112,9 +115,10 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
         final UserJson recipient = chatUser("partial-read-recipient", "en");
         final UUID issueId = UUID.randomUUID();
         final Instant sentAt = Instant.now();
+        final Instant firstFlush = sentAt.plus(Duration.ofMinutes(6));
         final var first = ImmutableChatMessageJson.builder()
             .messageId(UUID.randomUUID()).createdAt(sentAt).senderName("Anna Schmidt").message("test 1").build();
-        final var second = first.withMessageId(UUID.randomUUID()).withCreatedAt(sentAt.plusSeconds(5))
+        final var second = first.withMessageId(UUID.randomUUID()).withCreatedAt(firstFlush.minusSeconds(5))
             .withMessage("test 2");
         final var created = ImmutableIssueEventJson.builder()
             .issueEventType(IssueEventJson.IssueEventType.CHAT_MESSAGE_CREATED)
@@ -123,23 +127,61 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
         final var viewed = ImmutableIssueEventJson.builder()
             .issueEventType(IssueEventJson.IssueEventType.CHAT_VIEWED)
             .issueId(issueId).actingUser(recipient)
-            .chatViewedAt(sentAt.plusSeconds(1)).chatReadThrough(first.getCreatedAt()).build();
+            .chatViewedAt(firstFlush.minusSeconds(10)).chatReadThrough(first.getCreatedAt()).build();
 
         mailbox.clear();
         consumer.consumeIssueEvent(Message.of(created)).toCompletableFuture().join();
         consumer.consumeIssueEvent(Message.of(viewed)).toCompletableFuture().join();
-        consumer.consumeIssueEvent(Message.of(viewed.withChatViewedAt(sentAt.plusSeconds(2))
+        consumer.consumeIssueEvent(Message.of(viewed.withChatViewedAt(firstFlush.minusSeconds(9))
             .withChatReadThrough(null))).toCompletableFuture().join();
         consumer.consumeIssueEvent(Message.of(created.withChatMessage(second))).toCompletableFuture().join();
 
-        chatNotifications.flushAt(sentAt.plusSeconds(30));
+        chatNotifications.flushAt(sentAt.plusSeconds(30)).await().atMost(Duration.ofSeconds(10));
         assertEquals(0, mailbox.getTotalMessagesSent());
 
-        chatNotifications.flushAt(sentAt.plus(Duration.ofMinutes(6)));
+        chatNotifications.flushAt(firstFlush).await().atMost(Duration.ofSeconds(10));
+        assertEquals(0, mailbox.getTotalMessagesSent());
+
+        chatNotifications.flushAt(firstFlush.plusSeconds(35)).await().atMost(Duration.ofSeconds(10));
         final var emails = mailbox.getMessagesSentTo(recipient.getEmail());
         assertEquals(1, emails.size());
         assertFalse(emails.getFirst().getHtml().contains("test 1"));
         assertTrue(emails.getFirst().getHtml().contains("test 2"));
+    }
+
+    @Test
+    void chatEmailRetriesFailedDeliveryWithoutBlockingAnotherRecipient() {
+        final UserJson author = chatUser("retry-author", "en");
+        final UserJson delayed = chatUser("retry-recipient", "en");
+        final UserJson other = chatUser("other-recipient", "en");
+        final UUID issueId = UUID.randomUUID();
+        final Instant sentAt = Instant.now();
+        final var message = ImmutableChatMessageJson.builder()
+            .messageId(UUID.randomUUID()).createdAt(sentAt).senderName("Anna Schmidt").message("test 3").build();
+        final var event = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventJson.IssueEventType.CHAT_MESSAGE_CREATED)
+            .issueId(issueId).actingUser(author).link("http://localhost:5173/issues/" + issueId)
+            .addChatRecipients(delayed, other).chatMessage(message).build();
+        final CompletableFuture<Void> firstAttempt = new CompletableFuture<>();
+        final Uni<Void> failure = Uni.createFrom().failure(new IllegalStateException("Temporary SMTP failure"));
+        doReturn(Uni.createFrom().completionStage(firstAttempt), failure, Uni.createFrom().voidItem())
+            .when(mailingController).sendChatMessageEmail(any(), any(),
+                argThat(user -> user.getId().equals(delayed.getId())));
+
+        mailbox.clear();
+        consumer.consumeIssueEvent(Message.of(event)).toCompletableFuture().join();
+        final var flush = chatNotifications.flushAt(sentAt.plus(Duration.ofMinutes(6))).subscribeAsCompletionStage();
+        try {
+            Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertEquals(1, mailbox.getMailsSentTo(other.getEmail()).size()));
+            assertFalse(flush.isDone());
+        } finally {
+            firstAttempt.completeExceptionally(new IllegalStateException("Temporary SMTP failure"));
+        }
+
+        Uni.createFrom().completionStage(flush).await().atMost(Duration.ofSeconds(25));
+        verify(mailingController, times(3))
+            .sendChatMessageEmail(any(), any(), argThat(user -> user.getId().equals(delayed.getId())));
     }
 
     private static UserJson chatUser(final String name, final String language) {

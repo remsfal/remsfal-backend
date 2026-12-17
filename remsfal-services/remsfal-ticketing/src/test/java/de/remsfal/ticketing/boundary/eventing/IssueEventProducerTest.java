@@ -16,11 +16,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import io.quarkus.test.junit.QuarkusTest;
 import org.eclipse.microprofile.reactive.messaging.Emitter;
 import org.jboss.logging.Logger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
@@ -41,7 +42,6 @@ import de.remsfal.ticketing.entity.dto.IssueKey;
 import de.remsfal.ticketing.entity.dto.QuotationRequestEntity;
 import de.remsfal.ticketing.entity.dto.QuotationRequestKey;
 
-@QuarkusTest
 class IssueEventProducerTest {
 
     private IssueEventProducer issueEventProducer;
@@ -274,6 +274,23 @@ class IssueEventProducerTest {
         assertNotNull(event.getActingUser());
         assertEquals(contractorActor.getId(), event.getActingUser().getId());
         assertEquals(RequestStatus.REJECTED, event.getQuotationRequest().getStatus());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {299, 300, 301})
+    void sendChatMessageCreated_limitsExcerptTo300Characters(final int length) {
+        final IssueEntity issue = createIssue();
+        final ChatMessageEntity message = createChatMessage(issue);
+        final String text = "a".repeat(length - 1) + "📬";
+        message.setMessage(text);
+
+        issueEventProducer.sendChatMessageCreated(issue, ChatMessageJson.valueOf(message), actor);
+
+        final var captured = ArgumentCaptor.forClass(IssueEventJson.class);
+        verify(emitter).send(captured.capture());
+        final String excerpt = captured.getValue().getChatMessage().getMessage();
+        assertEquals(length <= 300 ? text : "a".repeat(300), excerpt);
+        assertEquals(text, message.getMessage());
     }
 
     private ChatMessageEntity createChatMessage(final IssueEntity issue) {
