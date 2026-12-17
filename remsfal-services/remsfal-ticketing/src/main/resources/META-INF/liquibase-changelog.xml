@@ -29,5 +29,6 @@
     <include file="META-INF/changesets/014-add-tenant-timelines-issue-id-index.xml"/>
     <include file="META-INF/changesets/015-create-issue-requests-table.xml"/>
     <include file="META-INF/changesets/016-unify-attachments.xml"/>
+    <include file="META-INF/changesets/017-add-appointment-payload.xml"/>
 
 </databaseChangeLog>

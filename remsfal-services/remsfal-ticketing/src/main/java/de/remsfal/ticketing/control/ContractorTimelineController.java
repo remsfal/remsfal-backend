@@ -72,6 +72,7 @@ public class ContractorTimelineController {
         entity.setSenderRole(senderRole);
         entity.setPurpose(entry.getPurpose());
         entity.setMessage(entry.getMessage());
+        entity.setAppointment(entry.getAppointment());
 
         final Instant now = Instant.now();
         entity.setCreatedAt(now);

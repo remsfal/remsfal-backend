@@ -28,6 +28,8 @@ public interface TimelineModel {
 
     String getMessage();
 
+    AppointmentModel getAppointment();
+
     Instant getCreatedAt();
 
     Instant getModifiedAt();
