@@ -37,19 +37,19 @@ public abstract class AbstractOpenApiDocumentTest {
     }
 
     @Test
-    void openApiDocument_SUCCESS_containsOperations() {
+    void openApiDocumentContainsOperations() {
         assertThat(paths(fetch(documentPath())), not(empty()));
     }
 
     @Test
-    void openApiDocument_SUCCESS_resolvesEveryReference() {
+    void openApiDocumentResolvesEveryReference() {
         final String body = fetchBody(documentPath());
 
         assertThat(references(body), everyItem(in(schemas(new JsonPath(body)))));
     }
 
     @Test
-    void openApiDocument_SUCCESS_containsOnlyReachableSchemas() {
+    void openApiDocumentContainsOnlyReachableSchemas() {
         final JsonPath document = fetch(documentPath());
 
         assertThat(schemas(document), everyItem(in(reachableSchemas(document))));
