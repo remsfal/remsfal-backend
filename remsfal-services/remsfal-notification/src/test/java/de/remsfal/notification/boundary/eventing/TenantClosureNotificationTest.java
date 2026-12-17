@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.UUID;
@@ -55,6 +56,15 @@ class TenantClosureNotificationTest {
         verify(mailing).sendIssueUpdatedEmail(event, assignee);
         verify(mailing, never()).sendIssueUpdatedEmail(event, tenant);
         verify(settings).isEnabled(assignee.getId(), IssueEventType.ISSUE_UPDATED);
+    }
+
+    @Test
+    void tenantClosingAnUnassignedIssueSendsNoEmail() {
+        final IssueEventJson event = event(UserContext.TENANT, MessagePurpose.STATUS_CHANGED, "CLOSED");
+
+        consume(ImmutableIssueEventJson.copyOf(event).withAssignee(null));
+
+        verifyNoInteractions(mailing);
     }
 
     @Test
