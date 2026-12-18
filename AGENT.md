@@ -239,7 +239,8 @@ Locally all services share the `localstack` container from `remsfal-services/doc
 - OpenTelemetry integration with Grafana LGTM stack on port 3000
 - Kafka UI available on port 8090
 - Standard Quarkus health endpoints available
-- OpenAPI specs generated in `target/openapi/` for each service
+- OpenAPI specs generated in `target/openapi/` for each service; `ReachableSchemaFilter` (remsfal-common) removes the
+  schemas that no operation of the service references, `OpenApiDocumentTest` in each service checks the document
 
 ## Adding AI Tool Support
 
