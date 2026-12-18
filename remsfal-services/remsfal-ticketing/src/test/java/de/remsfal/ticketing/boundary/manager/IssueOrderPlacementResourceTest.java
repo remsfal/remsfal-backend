@@ -26,6 +26,7 @@ class IssueOrderPlacementResourceTest extends AbstractTicketingTest {
 
     static final String BASE_PATH = "/ticketing/v1/issues";
     static final String QUOTATION_PATH = "/ticketing/v1/order-management/quotation-requests";
+    static final String ORDER_PLACEMENT_PATH = "/ticketing/v1/order-management/order-placements";
 
     private String createIssue() {
         return given()
@@ -89,6 +90,11 @@ class IssueOrderPlacementResourceTest extends AbstractTicketingTest {
         return ordersListPath(issueId) + "/" + orderId;
     }
 
+    private String billingPath(final String issueId, final String orderId) {
+        return orderPath(issueId, orderId) + "/billing";
+    }
+
+
     private String placeOrder(final String issueId, final String quotationId) {
         return given()
             .when()
@@ -97,6 +103,35 @@ class IssueOrderPlacementResourceTest extends AbstractTicketingTest {
             .then()
             .statusCode(201)
             .extract().path("id");
+    }
+
+    /**
+     * Confirms the order placement and submits a billing for it as contractor.
+     */
+    private void confirmAndBill(final String orderId, final UUID organizationId, final UUID contractorUserId) {
+        final Map<String, String> orgRoles = Map.of(organizationId.toString(), "MANAGER");
+
+        given()
+            .when()
+            .cookie(buildCookie(contractorUserId, "contractor@test.com", "Contractor", Map.of(), orgRoles, Map.of()))
+            .contentType(ContentType.JSON)
+            .body("{ \"status\":\"CONFIRMED\" }")
+            .patch(ORDER_PLACEMENT_PATH + "/" + orderId)
+            .then()
+            .statusCode(200);
+
+        given()
+            .when()
+            .cookie(buildCookie(contractorUserId, "contractor@test.com", "Contractor", Map.of(), orgRoles, Map.of()))
+            .contentType(ContentType.JSON)
+            .body("{ \"invoiceNumber\":\"RE-2026-0042\","
+                  + "\"invoiceDate\":\"2026-12-01T00:00:00Z\","
+                  + "\"netAmount\":100.0,"
+                  + "\"grossAmount\":119.0,"
+                  + "\"currency\":\"EUR\" }")
+            .post(ORDER_PLACEMENT_PATH + "/" + orderId + "/billing")
+            .then()
+            .statusCode(201);
     }
 
     // --- POST place order ---
@@ -338,4 +373,103 @@ class IssueOrderPlacementResourceTest extends AbstractTicketingTest {
         assertEquals("MANAGER", statusChanged.get("senderRole"));
     }
 
+    // --- GET order billing ---
+
+    @Test
+    void getOrderBilling_FAILED_noAuthentication() {
+        given()
+            .when()
+            .get(billingPath(UUID.randomUUID().toString(), UUID.randomUUID().toString()))
+            .then()
+            .statusCode(401);
+    }
+
+    @Test
+    void getOrderBilling_FAILED_noProjectRole() {
+        final String issueId = createIssue();
+
+        given()
+            .when()
+            .cookie(buildCookie(UUID.randomUUID(), "other@test.com", "Other",
+                                Map.of(), Map.of(), Map.of()))
+            .get(billingPath(issueId, UUID.randomUUID().toString()))
+            .then()
+            .statusCode(403);
+    }
+
+    @Test
+    void getOrderBilling_FAILED_orderNotFound() {
+        final String issueId = createIssue();
+
+        given()
+            .when()
+            .cookie(buildManagerCookie(TicketingTestData.MANAGER_PROJECT_ROLES))
+            .get(billingPath(issueId, UUID.randomUUID().toString()))
+            .then()
+            .statusCode(404);
+    }
+
+    @Test
+    void getOrderBilling_FAILED_notBilledYet() {
+        final UUID organizationId = TicketingTestData.ORGANIZATION_ID;
+        final String issueId = createIssue();
+        final String quotationId = setupQuotation(issueId, UUID.randomUUID(), organizationId, UUID.randomUUID());
+        final String orderId = placeOrder(issueId, quotationId);
+
+        given()
+            .when()
+            .cookie(buildManagerCookie(TicketingTestData.MANAGER_PROJECT_ROLES))
+            .get(billingPath(issueId, orderId))
+            .then()
+            .statusCode(404);
+    }
+
+    @Test
+    void getOrderBilling_SUCCESS_returnsBilling() {
+        final UUID organizationId = TicketingTestData.ORGANIZATION_ID;
+        final UUID contractorUserId = UUID.randomUUID();
+        final String issueId = createIssue();
+        final String quotationId = setupQuotation(issueId, UUID.randomUUID(), organizationId, contractorUserId);
+        final String orderId = placeOrder(issueId, quotationId);
+        confirmAndBill(orderId, organizationId, contractorUserId);
+
+        given()
+            .when()
+            .cookie(buildManagerCookie(TicketingTestData.MANAGER_PROJECT_ROLES))
+            .get(billingPath(issueId, orderId))
+            .then()
+            .statusCode(200)
+            .body("id", notNullValue())
+            .body("issueId", equalTo(issueId))
+            .body("placementId", equalTo(orderId))
+            .body("invoiceNumber", equalTo("RE-2026-0042"))
+            .body("billingStatus", equalTo("PAYMENT_EXPECTED"));
+    }
+
+    // --- DELETE withdraw completed order placement ---
+
+    @Test
+    void withdrawOrderPlacement_FAILED_alreadyCompleted() {
+        final UUID organizationId = TicketingTestData.ORGANIZATION_ID;
+        final UUID contractorUserId = UUID.randomUUID();
+        final String issueId = createIssue();
+        final String quotationId = setupQuotation(issueId, UUID.randomUUID(), organizationId, contractorUserId);
+        final String orderId = placeOrder(issueId, quotationId);
+        confirmAndBill(orderId, organizationId, contractorUserId);
+
+        given()
+            .when()
+            .cookie(buildManagerCookie(TicketingTestData.MANAGER_PROJECT_ROLES))
+            .delete(orderPath(issueId, orderId))
+            .then()
+            .statusCode(409);
+
+        given()
+            .when()
+            .cookie(buildManagerCookie(TicketingTestData.MANAGER_PROJECT_ROLES))
+            .get(orderPath(issueId, orderId))
+            .then()
+            .statusCode(200)
+            .body("status", equalTo("COMPLETED"));
+    }
 }

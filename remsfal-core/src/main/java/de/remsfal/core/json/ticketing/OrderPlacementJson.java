@@ -38,7 +38,7 @@ public abstract class OrderPlacementJson extends OrderProcessJson implements Ord
     public abstract String getOrderedBy();
 
     @Nullable
-    @Schema(description = "Status of the order placement: PLACED, CONFIRMED, REJECTED, WITHDRAWN")
+    @Schema(description = "Status of the order placement: PLACED, CONFIRMED, REJECTED, WITHDRAWN, COMPLETED")
     @Override
     public abstract OrderPlacementStatus getStatus();
 

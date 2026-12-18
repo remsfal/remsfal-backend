@@ -3,7 +3,9 @@ package de.remsfal.ticketing.control;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 
 import org.jboss.logging.Logger;
 
@@ -46,6 +48,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+
 
 @RequestScoped
 public class OrderManagementController {
@@ -323,6 +326,10 @@ public class OrderManagementController {
 
     public void withdrawOrderPlacement(final UserModel user, final UUID issueId, final UUID orderId) {
         OrderPlacementEntity placement = getOrderPlacementForIssue(issueId, orderId);
+        if (placement.getStatus() == OrderPlacementStatus.COMPLETED) {
+            throw new ClientErrorException("Completed order placements cannot be withdrawn",
+                                           Response.Status.CONFLICT);
+        }
         placement.setStatus(OrderPlacementStatus.WITHDRAWN);
         final OrderPlacementEntity updated = orderPlacementRepository.update(placement);
         issueEventProducer.sendOrderPlacementWithdrawn(findIssue(issueId), OrderPlacementJson.valueOf(updated),
@@ -385,6 +392,16 @@ public class OrderManagementController {
         return updated;
     }
 
+    public OrderPlacementEntity completeOrderPlacement(final UserModel user, final OrderPlacementEntity placement) {
+        placement.setStatus(OrderPlacementStatus.COMPLETED);
+        final OrderPlacementEntity updated = orderPlacementRepository.update(placement);
+        issueEventProducer.sendOrderPlacementStatusChangedByContractor(findIssue(updated.getIssueId()),
+                                                                       OrderPlacementJson.valueOf(updated), user);
+        writeContractorTimelineEntry(updated.getIssueId(), updated.getOrganizationId(), user,
+                                     UserContext.CONTRACTOR, MessagePurpose.STATUS_CHANGED, updated.getStatus().name());
+        return updated;
+    }
+    
     private void withdrawOpenRequests(final IssueEntity issue, final List<QuotationRequestEntity> existingRequests,
         final ContractorJson contractor, final UserModel user) {
         existingRequests.stream()
