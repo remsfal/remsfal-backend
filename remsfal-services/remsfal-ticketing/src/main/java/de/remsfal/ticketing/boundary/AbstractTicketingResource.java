@@ -130,6 +130,20 @@ public class AbstractTicketingResource extends AbstractResource {
         return issue;
     }
 
+    /**
+     * Rejects the request if write access to the project is blocked (claim {@code read_only_projects}). Write
+     * endpoints below an issue are checked by {@link ReadOnlyProjectFilter}; endpoints without {@code issueId} in
+     * the path call this method.
+     *
+     * @param projectId the project the request changes
+     * @throws ForbiddenException if the project is read-only
+     */
+    protected void requireWritableProject(final UUID projectId) {
+        if (principal.isProjectReadOnly(projectId)) {
+            throw new ForbiddenException(ReadOnlyProjectFilter.READ_ONLY_MESSAGE);
+        }
+    }
+
     protected Set<UUID> resolveEligibleOrganizationIds() {
         final Map<UUID, EmployeeRole> orgRoles = principal.getOrganizationRoles();
         if (orgRoles.isEmpty() || orgRoles.values().stream()

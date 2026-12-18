@@ -23,14 +23,20 @@ import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Default
 @Startup // fail fast: a missing signing key must stop the start, not the first login
 @ApplicationScoped
 public class JWTManager {
+
+    /** Claim with the ids of the projects of the user whose write access is blocked. */
+    public static final String READ_ONLY_PROJECTS_CLAIM = "read_only_projects";
+
 
     private static final Logger LOG = Logger.getLogger(JWTManager.class);
 
@@ -100,10 +106,22 @@ public class JWTManager {
         return KeyLoader.generateAndStore(directory);
     }
 
-    /** Issue an access token using SmallRye JWT Build (platform only) */
+    /** Issue an access token without read-only projects using SmallRye JWT Build (platform only) */
     public String createAccessToken(final UserModel user, final Map<String, String> projectRoles,
         final Map<String, String> organizationRoles, final Map<String, String> tenancyProjects,
         final long ttlSeconds) {
+        return createAccessToken(user, projectRoles, organizationRoles, tenancyProjects, Set.of(), ttlSeconds);
+    }
+
+    /**
+     * Issue an access token using SmallRye JWT Build (platform only).
+     *
+     * @param readOnlyProjects ids of the projects of the user whose write access is blocked
+     *                         ({@code projects.read_only}), as claim {@code read_only_projects}
+     */
+    public String createAccessToken(final UserModel user, final Map<String, String> projectRoles,
+        final Map<String, String> organizationRoles, final Map<String, String> tenancyProjects,
+        final Set<String> readOnlyProjects, final long ttlSeconds) {
         ensureIssuerMode();
         long exp = (System.currentTimeMillis() / 1000) + ttlSeconds;
 
@@ -115,6 +133,7 @@ public class JWTManager {
             .claim("project_roles", projectRoles)
             .claim("organization_roles", organizationRoles)
             .claim("tenancy_projects", tenancyProjects)
+            .claim(READ_ONLY_PROJECTS_CLAIM, List.copyOf(readOnlyProjects))
             .issuer(issuer)
             .expiresAt(exp);
 

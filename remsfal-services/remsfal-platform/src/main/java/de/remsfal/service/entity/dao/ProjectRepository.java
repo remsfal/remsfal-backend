@@ -142,4 +142,28 @@ public class ProjectRepository extends AbstractRepository<ProjectEntity> {
             .getSingleResult() > 0;
     }
 
+    /**
+     * The projects of a user whose write access is blocked ({@code projects.read_only}): projects with a direct
+     * membership, projects of the user's organizations, projects of the user's tenancies and client projects of the
+     * user's organizations as contractor.
+     *
+     * @param userId the user
+     * @return the ids of the read-only projects
+     */
+    public List<UUID> findReadOnlyProjectIdsByUserId(final UUID userId) {
+        return getEntityManager().createQuery("""
+            SELECT p.id FROM ProjectEntity p
+            WHERE p.readOnly = true AND (
+                 p.id IN (SELECT m.project.id FROM ProjectMembershipEntity m WHERE m.user.id = :userId)
+              OR p.id IN (SELECT po.project.id FROM ProjectOrganizationEntity po, OrganizationEmployeeEntity oe
+                          WHERE po.organization.id = oe.organization.id AND oe.user.id = :userId)
+              OR p.id IN (SELECT a.projectId FROM RentalAgreementEntity a JOIN a.tenants t
+                          WHERE t.user.id = :userId)
+              OR p.id IN (SELECT c.project.id FROM ContractorEntity c, OrganizationEmployeeEntity oe
+                          WHERE c.organization.id = oe.organization.id AND oe.user.id = :userId))
+            """, UUID.class)
+            .setParameter(PARAM_USER_ID, userId)
+            .getResultList();
+    }
+
 }

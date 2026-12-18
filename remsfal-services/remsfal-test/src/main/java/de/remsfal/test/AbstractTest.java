@@ -2,8 +2,11 @@ package de.remsfal.test;
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 
@@ -74,6 +77,23 @@ public abstract class AbstractTest {
     protected Cookie buildCookie(final UUID userId, final String userEmail, final String userName,
         final Boolean active, final Map<String, String> projectRoles, final Map<String, String> organizationRoles,
         final Map<String, String> tenancyProjects, final Duration ttl) {
+        return buildCookie(userId, userEmail, userName, active, projectRoles, organizationRoles, tenancyProjects,
+            Set.of(), ttl);
+    }
+
+    /**
+     * Builds an access token cookie with read-only projects (claim {@code read_only_projects}).
+     */
+    protected Cookie buildCookie(final UUID userId, final String userEmail, final String userName,
+        final Map<String, String> projectRoles, final Map<String, String> organizationRoles,
+        final Map<String, String> tenancyProjects, final Set<UUID> readOnlyProjects) {
+        return buildCookie(userId, userEmail, userName, true, projectRoles, organizationRoles, tenancyProjects,
+            readOnlyProjects.stream().map(UUID::toString).collect(Collectors.toSet()), Duration.ofMinutes(10));
+    }
+
+    private Cookie buildCookie(final UUID userId, final String userEmail, final String userName,
+        final Boolean active, final Map<String, String> projectRoles, final Map<String, String> organizationRoles,
+        final Map<String, String> tenancyProjects, final Set<String> readOnlyProjects, final Duration ttl) {
 
         long exp = (System.currentTimeMillis() / 1000) + ttl.getSeconds();
 
@@ -85,6 +105,7 @@ public abstract class AbstractTest {
             .claim("project_roles", projectRoles)
             .claim("organization_roles", organizationRoles)
             .claim("tenancy_projects", tenancyProjects)
+            .claim("read_only_projects", List.copyOf(readOnlyProjects))
             .issuer("REMSFAL")
             .expiresAt(exp)
             .sign();

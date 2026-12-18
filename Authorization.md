@@ -209,18 +209,13 @@ public enum EmployeeRole {
 }
 ```
 
-For an organization to become a contractor, this organization must either be added to the personal contractors list by a user or to the project-specific contractors list by a project member.
-
-An organization is linked as a project-specific contractor via the project_contractors table.
-
-```sql
-SELECT * FROM project_contractors;
-```
-
-Or an organization is linked as a personal contractor via the user_contractors table.
+An organization becomes a contractor of a project when a project member adds it to the contractors of the project
+(table `contractors`, endpoint `/api/v1/projects/{projectId}/contractors`). Every contractor entry belongs to exactly
+one project; if it references an organization (`organization_id`), the employees of this organization act for the
+contractor according to their employee role. These projects are the client projects of the organization.
 
 ```sql
-SELECT * FROM user_contractors;
+SELECT * FROM contractors WHERE organization_id = ?;
 ```
 
 **Capabilities within Contractor Organization:**
@@ -278,6 +273,7 @@ Access tokens contain authorization claims:
   "tenancy_projects": {
     "tenancy-uuid-1": "project-uuid-3"
   },
+  "read_only_projects": ["project-uuid-3"],
   "iss": "REMSFAL",
   "exp": 1234567890
 }
@@ -287,6 +283,23 @@ Access tokens contain authorization claims:
 - `project_roles`: Map of all projects the user belongs to with their role
 - `organization_roles`: Map of all organization the user belongs to with their role
 - `tenancy_projects`: Map of tenancies to projects where user or its organization is a tenant
+- `read_only_projects`: Projects of the user whose write access is blocked (`projects.read_only`, set by
+  extensions, e.g. because of an unpaid invoice): projects from `project_roles`, projects of `tenancy_projects` and
+  client projects of the user's organizations as contractor. The claim reflects the state when the access token was
+  issued, so a change takes effect with the next token refresh.
+
+### Read-only Projects
+
+The ticketing service rejects write requests (`POST`, `PUT`, `PATCH`, `DELETE`) on read-only projects with
+`403 Forbidden` for managers, tenants and contractors; read requests still work:
+
+- `ReadOnlyProjectFilter` checks all write endpoints below an issue (path parameter `issueId`) against the project
+  of the issue.
+- Write endpoints without `issueId` in the path call `AbstractTicketingResource.requireWritableProject` (creating
+  an issue, updating quotation requests, creating quotations and updating order placements as contractor).
+- The personal activity feed is not affected.
+- `ReadOnlyProjectFilterContractTest` fails if a new write endpoint is neither below an issue nor checked by the
+  resource nor exempted.
 
 ### Principal Injection
 

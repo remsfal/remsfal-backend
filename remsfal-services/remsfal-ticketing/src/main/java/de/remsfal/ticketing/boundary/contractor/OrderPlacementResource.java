@@ -48,6 +48,8 @@ public class OrderPlacementResource extends AbstractTicketingResource implements
         if (body.getStatus() == null) {
             throw new BadRequestException("Status must be provided");
         }
+        requireWritableProject(
+            orderManagementController.getOrderPlacementForOrganization(eligibleOrgIds, placementId).getProjectId());
         return withAttachments(
             orderManagementController.updateOrderPlacementStatus(principal, eligibleOrgIds, placementId,
                 body.getStatus()));

@@ -19,8 +19,10 @@ import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
 
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.io.TempDir;
 
@@ -91,6 +93,34 @@ class JWTManagerTest extends AbstractTest {
         assertEquals(tenancyProjects, payload.get("tenancy_projects"));
 
         assertNull(payload.get("refreshToken"), "access token must NOT contain refreshToken claim");
+    }
+
+    @Test
+    void testCreateAccessToken_containsReadOnlyProjects() {
+        ImmutableUserJson user = ImmutableUserJson.builder()
+            .id(TestData.USER_ID_1)
+            .email(TestData.USER_EMAIL_1)
+            .active(true)
+            .build();
+
+        String token = jwtManager.createAccessToken(user, Map.of(), Map.of(), Map.of(),
+            Set.of(TestData.PROJECT_ID_1.toString()), 3600);
+
+        assertEquals(List.of(TestData.PROJECT_ID_1.toString()),
+            decodePayload(token).get(JWTManager.READ_ONLY_PROJECTS_CLAIM));
+    }
+
+    @Test
+    void testCreateAccessToken_withoutReadOnlyProjects_containsEmptyClaim() {
+        ImmutableUserJson user = ImmutableUserJson.builder()
+            .id(TestData.USER_ID_1)
+            .email(TestData.USER_EMAIL_1)
+            .active(true)
+            .build();
+
+        String token = jwtManager.createAccessToken(user, Map.of(), Map.of(), Map.of(), 3600);
+
+        assertEquals(List.of(), decodePayload(token).get(JWTManager.READ_ONLY_PROJECTS_CLAIM));
     }
 
     @Test

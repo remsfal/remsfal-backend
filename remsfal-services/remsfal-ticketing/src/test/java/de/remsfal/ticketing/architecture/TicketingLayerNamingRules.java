@@ -37,6 +37,7 @@ public final class TicketingLayerNamingRules {
                     .should().haveSimpleNameEndingWith("Resource")
                     .orShould().haveSimpleNameEndingWith("Consumer")
                     .orShould().haveSimpleNameEndingWith("Producer")
+                    .orShould().haveSimpleNameEndingWith("Filter")
                     .allowEmptyShould(true);
 
     /**
