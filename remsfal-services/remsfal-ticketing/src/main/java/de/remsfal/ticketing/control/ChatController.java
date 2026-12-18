@@ -40,6 +40,15 @@ public class ChatController {
         return chatMessageRepository.findByIssue(issueId, projectId);
     }
 
+    public void markViewed(final IssueModel issue, final UserModel viewer, final Instant viewedAt,
+        final List<ChatMessageEntity> messages) {
+        final Instant readThrough = messages.stream()
+            .map(ChatMessageEntity::getCreatedAt)
+            .max(Instant::compareTo)
+            .orElse(null);
+        issueEventProducer.sendChatViewed(issue, viewer, viewedAt, readThrough);
+    }
+
     @Transactional
     public ChatMessageEntity createChatMessage(final UUID issueId, final UUID projectId,
         final UserModel sender, final String message) {

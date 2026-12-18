@@ -1,0 +1,17 @@
+{#let showButton?=true}
+{#let showDetails?=false}
+{#let buttonText?=issue_button}
+{#include base}
+  {#lang}{language}{/lang}
+  {#title}{chat-message_subject}{/title}
+  {#introduction}
+    {#for message in messages}
+    <span style="display:inline-block;background:#e4efe5;color:#184d24;border-radius:20px;padding:8px">
+      {message.initials}
+    </span>
+    <strong>{message.authorName}</strong>
+    <p>{message.excerpt}</p>
+    {/for}
+  {/introduction}
+  {#conclusion}{chat-message_reply}{/conclusion}
+{/include}

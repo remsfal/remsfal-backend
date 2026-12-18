@@ -18,6 +18,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-scheduler</artifactId>
+        </dependency>
+        <dependency>
             <groupId>de.remsfal</groupId>
             <artifactId>remsfal-common</artifactId>
             <version>${project.version}</version>

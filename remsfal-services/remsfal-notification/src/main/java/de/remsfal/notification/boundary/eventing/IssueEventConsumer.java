@@ -3,6 +3,7 @@ package de.remsfal.notification.boundary.eventing;
 import de.remsfal.core.json.ContractorJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
+import de.remsfal.notification.control.ChatNotificationController;
 import de.remsfal.core.json.project.TenantJson;
 import de.remsfal.notification.control.EmailSettingsController;
 import de.remsfal.notification.control.MailingController;
@@ -35,6 +36,9 @@ public class IssueEventConsumer {
     @Inject
     EmailSettingsController emailSettingsController;
 
+    @Inject
+    ChatNotificationController chatNotifications;
+
     @Blocking
     @Incoming(IssueEventJson.TOPIC_ENRICHED)
     public CompletionStage<Void> consumeIssueEvent(Message<IssueEventJson> msg) {
@@ -56,6 +60,13 @@ public class IssueEventConsumer {
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
                 break;
+            case CHAT_MESSAGE_CREATED:
+                chatNotifications.enqueue(event);
+                processUni = Uni.createFrom().voidItem();
+                break;
+            case CHAT_VIEWED:
+                chatNotifications.recordView(event);
+                processUni = Uni.createFrom().voidItem();
             case APPOINTMENT_REQUESTED, APPOINTMENT_WITHDRAWN, APPOINTMENT_CANCELLED:
                 processUni = handleAppointment(event, true, false);
                 break;
