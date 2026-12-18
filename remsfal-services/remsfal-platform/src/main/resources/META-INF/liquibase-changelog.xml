@@ -31,4 +31,5 @@
     <include file="META-INF/changesets/019-create-email-login-tables.xml"/>
     <include file="META-INF/changesets/020-add-project-managing-organization.xml"/>
     <include file="META-INF/changesets/021-add-project-read-only.xml"/>
+    <include file="META-INF/changesets/021-add-user-avatar.xml"/>
 </databaseChangeLog>
