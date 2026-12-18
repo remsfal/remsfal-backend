@@ -84,8 +84,7 @@ public class SessionManager {
         Map<String, String> organizationRoles = controller.getOrganizationAuthorization(userId);
         Map<String, String> tenancyProjects = controller.getTenancyAuthorization(userId);
 
-        Set<String> readOnlyProjects = controller.getReadOnlyProjectAuthorization(projectRoles, organizationRoles,
-            tenancyProjects);
+        Set<String> readOnlyProjects = controller.getReadOnlyProjectAuthorization(userId);
 
         String jwt = jwtManager.createAccessToken(user, projectRoles, organizationRoles, tenancyProjects,
             readOnlyProjects, accessTokenTimeout.getSeconds());

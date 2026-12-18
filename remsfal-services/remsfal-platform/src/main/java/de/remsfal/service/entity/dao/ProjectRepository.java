@@ -1,6 +1,5 @@
 package de.remsfal.service.entity.dao;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -144,35 +143,26 @@ public class ProjectRepository extends AbstractRepository<ProjectEntity> {
     }
 
     /**
-     * The projects whose write access is blocked ({@code projects.read_only}).
+     * The projects of a user whose write access is blocked ({@code projects.read_only}): projects with a direct
+     * membership, projects of the user's organizations, projects of the user's tenancies and client projects of the
+     * user's organizations as contractor.
      *
-     * @param projectIds the projects to check
-     * @return the ids of the read-only projects among them
+     * @param userId the user
+     * @return the ids of the read-only projects
      */
-    public List<UUID> findReadOnlyProjectIds(final Collection<UUID> projectIds) {
-        if (projectIds.isEmpty()) {
-            return List.of();
-        }
-        return getEntityManager().createQuery(
-            "SELECT p.id FROM ProjectEntity p WHERE p.readOnly = true AND p.id IN :projectIds", UUID.class)
-            .setParameter("projectIds", projectIds)
-            .getResultList();
-    }
-
-    /**
-     * The client projects of contractor organizations, i.e. the projects in which they are listed as contractor.
-     *
-     * @param organizationIds the contractor organizations
-     * @return the project ids
-     */
-    public List<UUID> findClientProjectIdsByOrganizationIds(final Collection<UUID> organizationIds) {
-        if (organizationIds.isEmpty()) {
-            return List.of();
-        }
-        return getEntityManager().createQuery(
-            "SELECT DISTINCT c.project.id FROM ContractorEntity c WHERE c.organization.id IN :organizationIds",
-            UUID.class)
-            .setParameter("organizationIds", organizationIds)
+    public List<UUID> findReadOnlyProjectIdsByUserId(final UUID userId) {
+        return getEntityManager().createQuery("""
+            SELECT p.id FROM ProjectEntity p
+            WHERE p.readOnly = true AND (
+                 p.id IN (SELECT m.project.id FROM ProjectMembershipEntity m WHERE m.user.id = :userId)
+              OR p.id IN (SELECT po.project.id FROM ProjectOrganizationEntity po, OrganizationEmployeeEntity oe
+                          WHERE po.organization.id = oe.organization.id AND oe.user.id = :userId)
+              OR p.id IN (SELECT a.projectId FROM RentalAgreementEntity a JOIN a.tenants t
+                          WHERE t.user.id = :userId)
+              OR p.id IN (SELECT c.project.id FROM ContractorEntity c, OrganizationEmployeeEntity oe
+                          WHERE c.organization.id = oe.organization.id AND oe.user.id = :userId))
+            """, UUID.class)
+            .setParameter(PARAM_USER_ID, userId)
             .getResultList();
     }
 

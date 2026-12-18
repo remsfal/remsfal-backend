@@ -7,7 +7,6 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -273,19 +272,11 @@ public class AuthorizationController {
      * or organization role, projects of the user's tenancies and client projects of the user's organizations as
      * contractor.
      *
-     * @param projectRoles      the result of {@link #getProjectAuthorization(UUID)}
-     * @param organizationRoles the result of {@link #getOrganizationAuthorization(UUID)}
-     * @param tenancyProjects   the result of {@link #getTenancyAuthorization(UUID)}
+     * @param userId the user
      * @return the ids of the read-only projects
      */
-    public Set<String> getReadOnlyProjectAuthorization(final Map<String, String> projectRoles,
-        final Map<String, String> organizationRoles, final Map<String, String> tenancyProjects) {
-        final Set<UUID> candidates = new HashSet<>();
-        projectRoles.keySet().forEach(id -> candidates.add(UUID.fromString(id)));
-        tenancyProjects.values().forEach(id -> candidates.add(UUID.fromString(id)));
-        candidates.addAll(projectRepository.findClientProjectIdsByOrganizationIds(
-            organizationRoles.keySet().stream().map(UUID::fromString).toList()));
-        return projectRepository.findReadOnlyProjectIds(candidates).stream()
+    public Set<String> getReadOnlyProjectAuthorization(final UUID userId) {
+        return projectRepository.findReadOnlyProjectIdsByUserId(userId).stream()
             .map(UUID::toString)
             .collect(Collectors.toSet());
     }

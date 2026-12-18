@@ -97,10 +97,7 @@ class AuthorizationControllerReadOnlyTest extends AbstractServiceTest {
     }
 
     private Set<String> readOnlyProjects() {
-        return authorizationController.getReadOnlyProjectAuthorization(
-            authorizationController.getProjectAuthorization(TestData.USER_ID_1),
-            authorizationController.getOrganizationAuthorization(TestData.USER_ID_1),
-            authorizationController.getTenancyAuthorization(TestData.USER_ID_1));
+        return authorizationController.getReadOnlyProjectAuthorization(TestData.USER_ID_1);
     }
 
     private void setReadOnly(final UUID... projectIds) {
