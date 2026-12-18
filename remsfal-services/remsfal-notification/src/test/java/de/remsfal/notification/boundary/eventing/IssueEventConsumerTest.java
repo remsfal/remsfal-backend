@@ -1,32 +1,46 @@
 package de.remsfal.notification.boundary.eventing;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.Test;
 
+import de.remsfal.core.json.ContractorJson;
+import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.ImmutableUserJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
 import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.project.ProjectJson;
 import de.remsfal.core.json.project.ImmutableProjectJson;
+import de.remsfal.core.json.project.ImmutableRentalUnitNodeDataJson;
 import de.remsfal.core.json.ticketing.ImmutableIssueJson;
+import de.remsfal.core.json.ticketing.ImmutableQuotationRequestJson;
 import de.remsfal.core.json.ticketing.IssueJson;
+import de.remsfal.core.model.RentalUnitModel.UnitType;
 import de.remsfal.core.model.ticketing.IssueModel.IssueStatus;
 import de.remsfal.core.model.ticketing.IssueModel.IssueType;
 import de.remsfal.core.json.notification.ImmutableEmailSettingsJson;
@@ -34,10 +48,12 @@ import de.remsfal.notification.control.EmailSettingsController;
 import de.remsfal.notification.control.MailingController;
 import de.remsfal.test.kafka.AbstractKafkaTest;
 import io.quarkus.kafka.client.serialization.ObjectMapperSerde;
+import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;
 import io.quarkus.test.kafka.KafkaCompanionResource;
+import io.vertx.ext.mail.MailMessage;
 import jakarta.inject.Inject;
 
 @QuarkusTest
@@ -52,6 +68,9 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
 
     @Inject
     EmailSettingsController emailSettingsController;
+
+    @Inject
+    MockMailbox mailbox;
 
     @Override
     @BeforeEach
@@ -532,5 +551,144 @@ class IssueEventConsumerTest extends AbstractKafkaTest {
         verify(mailingController, never()).sendIssueCreatedEmail(any(), any());
         verify(mailingController, never()).sendIssueUpdatedEmail(any(), any());
         verify(mailingController, never()).sendIssueAssignedEmail(any(), any());
+    }
+
+    @Test
+    void testConsumeQuotationRequestCreated_SendsToContractor() {
+        mailbox.clear();
+        ContractorJson contractor = ImmutableContractorJson.builder()
+            .id(UUID.randomUUID())
+            .organizationId(UUID.randomUUID())
+            .name("Quotation Contractor GmbH")
+            .email("quotation-contractor@example.com")
+            .build();
+
+        UserJson manager = ImmutableUserJson.builder()
+            .id(UUID.randomUUID())
+            .email("manager@example.com")
+            .firstName("Test")
+            .lastName("Manager")
+            .build();
+
+        UUID issueId = UUID.randomUUID();
+        IssueJson issue = ImmutableIssueJson.builder()
+            .id(issueId)
+            .projectId(UUID.randomUUID())
+            .title("Broken heating")
+            .description("Internal description")
+            .build();
+
+        IssueEventJson event = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventJson.IssueEventType.QUOTATION_REQUEST_CREATED)
+            .issueId(issueId)
+            .issue(issue)
+            .project(ImmutableProjectJson.builder().id(issue.getProjectId()).title("Test Project").build())
+            .actingUser(manager)
+            .initiator(manager)
+            .contractor(contractor)
+            .quotationRequest(ImmutableQuotationRequestJson.builder()
+                .scopeOfWork("Replace the radiator")
+                .build())
+            .build();
+
+        consumer.consumeIssueEvent(Message.of(event)).toCompletableFuture().join();
+
+        verify(mailingController).sendQuotationRequestCreatedEmail(
+            any(IssueEventJson.class),
+            argThat(recipient -> "quotation-contractor@example.com".equals(recipient.getEmail())),
+            eq(Locale.GERMAN));
+        List<MailMessage> sent = mailbox.getMailMessagesSentTo("quotation-contractor@example.com");
+        assertEquals(1, sent.size());
+        assertEquals("Neue Angebotsanfrage: Broken heating", sent.get(0).getSubject());
+        String html = sent.get(0).getHtml();
+        assertTrue(html.contains("Quotation Contractor GmbH"));
+        assertTrue(html.contains("Replace the radiator"));
+        assertTrue(html.contains("manager@example.com"));
+        assertTrue(html.contains("/contractor/orders/" + issueId));
+        assertFalse(html.contains("Internal description"));
+    }
+
+    @Test
+    void testConsumeOrderPlaced_SendsToContractorWithoutOrderLink() {
+        mailbox.clear();
+        ContractorJson contractor = ImmutableContractorJson.builder()
+            .id(UUID.randomUUID())
+            .name("Address Book Contractor")
+            .contactPerson("Erika Musterfrau")
+            .email("order-contractor@example.com")
+            .build();
+
+        UUID issueId = UUID.randomUUID();
+        IssueJson issue = ImmutableIssueJson.builder()
+            .id(issueId)
+            .projectId(UUID.randomUUID())
+            .title("Leaking pipe")
+            .build();
+
+        IssueEventJson event = ImmutableIssueEventJson.builder()
+            .issueEventType(IssueEventJson.IssueEventType.ORDER_PLACED)
+            .issueId(issueId)
+            .issue(issue)
+            .rentalUnit(ImmutableRentalUnitNodeDataJson.builder()
+                .type(UnitType.APARTMENT)
+                .title("Apartment 7")
+                .build())
+            .contractor(contractor)
+            .build();
+
+        consumer.consumeIssueEvent(Message.of(event)).toCompletableFuture().join();
+
+        verify(mailingController).sendOrderPlacedEmail(
+            any(IssueEventJson.class),
+            argThat(recipient -> "order-contractor@example.com".equals(recipient.getEmail())),
+            eq(Locale.GERMAN));
+        List<MailMessage> sent = mailbox.getMailMessagesSentTo("order-contractor@example.com");
+        assertEquals(1, sent.size());
+        assertEquals("Neuer Auftrag erteilt: Leaking pipe", sent.get(0).getSubject());
+        String html = sent.get(0).getHtml();
+        assertTrue(html.contains("Erika Musterfrau"));
+        assertTrue(html.contains("Apartment 7"));
+        assertFalse(html.contains("/contractor/orders/"));
+    }
+
+    private static Stream<Arguments> contractorsWithoutEmail() {
+        ContractorJson withoutEmail = ImmutableContractorJson.builder()
+            .id(UUID.randomUUID())
+            .name("No Email Contractor")
+            .build();
+        ContractorJson blankEmail = ImmutableContractorJson.builder()
+            .id(UUID.randomUUID())
+            .name("Blank Email Contractor")
+            .email(" ")
+            .build();
+        return Stream.of(
+            Arguments.of(IssueEventJson.IssueEventType.QUOTATION_REQUEST_CREATED, null),
+            Arguments.of(IssueEventJson.IssueEventType.ORDER_PLACED, withoutEmail),
+            Arguments.of(IssueEventJson.IssueEventType.QUOTATION_REQUEST_CREATED, blankEmail)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("contractorsWithoutEmail")
+    void testConsumeOrderManagementEvent_SkipsContractorWithoutEmail(final IssueEventJson.IssueEventType type,
+        final ContractorJson contractor) {
+        UUID issueId = UUID.randomUUID();
+        IssueJson issue = ImmutableIssueJson.builder()
+            .id(issueId)
+            .projectId(UUID.randomUUID())
+            .title("Issue without contractor email")
+            .build();
+
+        IssueEventJson event = ImmutableIssueEventJson.builder()
+            .issueEventType(type)
+            .issueId(issueId)
+            .issue(issue)
+            .contractor(contractor)
+            .build();
+
+        consumer.consumeIssueEvent(Message.of(event)).toCompletableFuture().join();
+
+        verify(mailingController, never()).sendQuotationRequestCreatedEmail(any(), any(), any());
+        verify(mailingController, never()).sendOrderPlacedEmail(any(), any(), any());
     }
 }
