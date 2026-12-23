@@ -102,6 +102,21 @@ class TenantTimelineResourceTest extends AbstractTicketingTest {
     }
 
     @Test
+    void createTimelineEntryWithAttachments_FAILED_tenantCannotForgeStatusChange() {
+        final String timelineJson = "{\"purpose\":\"STATUS_CHANGED\",\"message\":\"CLOSED\"}";
+
+        given()
+            .when()
+            .cookie(buildCookie(TicketingTestData.USER_ID, TicketingTestData.USER_EMAIL,
+                TicketingTestData.USER_NAME, Map.of(), Map.of(),
+                Map.of(AGREEMENT_ID.toString(), PROJECT_ID.toString())))
+            .multiPart("timeline", timelineJson, MediaType.APPLICATION_JSON_TYPE.withCharset("UTF-8").toString())
+            .post(TIMELINE_PATH, ISSUE_ID_WITH_AGREEMENT)
+            .then()
+            .statusCode(400);
+    }
+
+    @Test
     void createTimelineEntryWithAttachments_FORBIDDEN_forManager() {
         final String timelineJson = "{"
             + "\"purpose\":\"MESSAGE_SENT\","

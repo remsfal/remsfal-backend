@@ -3,7 +3,12 @@ package de.remsfal.notification.boundary.eventing;
 import de.remsfal.core.json.ContractorJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
+import de.remsfal.core.json.eventing.IssueEventJson.IssueEventType;
 import de.remsfal.core.json.project.TenantJson;
+import de.remsfal.core.json.ticketing.TenantTimelineJson;
+import de.remsfal.core.model.UserContext;
+import de.remsfal.core.model.ticketing.IssueModel.IssueStatus;
+import de.remsfal.core.model.ticketing.MessagePurpose;
 import de.remsfal.notification.control.EmailSettingsController;
 import de.remsfal.notification.control.MailingController;
 import io.smallrye.common.annotation.Blocking;
@@ -55,6 +60,9 @@ public class IssueEventConsumer {
                 break;
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
+                break;
+            case TIMELINE_ENTRY_CREATED:
+                processUni = handleTenantClosure(event);
                 break;
             case APPOINTMENT_REQUESTED, APPOINTMENT_WITHDRAWN, APPOINTMENT_CANCELLED:
                 processUni = handleAppointment(event, true, false);
@@ -120,6 +128,18 @@ public class IssueEventConsumer {
         return result;
     }
 
+    private Uni<Void> handleTenantClosure(final IssueEventJson event) {
+        final TenantTimelineJson entry = event.getTimelineEntry();
+        if (entry != null && entry.getSenderRole() == UserContext.TENANT
+            && entry.getPurpose() == MessagePurpose.STATUS_CHANGED
+            && IssueStatus.CLOSED.name().equals(entry.getMessage())
+            && event.getIssue() != null && event.getIssue().getStatus() == IssueStatus.CLOSED
+            && isRecipient(event.getAssignee(), IssueEventType.ISSUE_UPDATED)) {
+            return mailingController.sendIssueUpdatedEmail(event, event.getAssignee());
+        }
+        return Uni.createFrom().voidItem();
+    }
+
     /**
      * Notifies the tenants of the issue's rental agreement and/or the contractor about an appointment event.
      */
@@ -156,7 +176,11 @@ public class IssueEventConsumer {
      * A user receives the email if an address is known and the user has not disabled this email type.
      */
     private boolean isRecipient(final IssueEventJson event, final UserJson user) {
+        return isRecipient(user, event.getIssueEventType());
+    }
+
+    private boolean isRecipient(final UserJson user, final IssueEventType eventType) {
         return user != null && user.getEmail() != null
-            && emailSettingsController.isEnabled(user.getId(), event.getIssueEventType());
+            && emailSettingsController.isEnabled(user.getId(), eventType);
     }
 }
