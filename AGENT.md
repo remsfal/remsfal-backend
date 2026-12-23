@@ -195,18 +195,20 @@ Locally all services share the `localstack` container from `remsfal-services/doc
 | `remsfal.storage.create-bucket` | `true` | Create the bucket idempotently on startup; set to `false` for services with read-only credentials |
 
 - **Shared bucket `remsfal`**: used by `remsfal-platform` (read/write) and `remsfal-notification` (read only), so both access the same files (e.g. profile photos uploaded via platform and embedded in emails by notification).
-- **Key prefixes per purpose**, e.g. `users/{userId}/avatar/{hash}-{size}.jpg`. Prefixes allow fine-grained access policies per service.
+- **Key prefixes per purpose**, e.g. `users/{userId}/avatar/{uploadId}-{size}.webp`. Prefixes allow fine-grained access policies per service.
 - **Least privilege**: in production `remsfal-notification` gets separate credentials with read-only access (`s3:GetObject` on the shared bucket) and runs with `REMSFAL_STORAGE_CREATE_BUCKET=false`.
 - **Ticketing** keeps its own bucket `remsfal-ticketing`. The property `remsfal.ticketing.storage.bucket-name` still works but is deprecated; use `remsfal.storage.bucket-name`.
 - `FileStorage.uploadFile(...)` generates a unique key if the name already exists (`file(1).pdf`); `FileStorage.putFile(...)` writes to the given key and overwrites existing objects.
 
 ### Image Processing
 
-`de.remsfal.common.image.ImageProcessor#processSquare(InputStream, int...)` validates an uploaded image and returns square variants of the requested sizes:
+`ImageProcessor` validates uploaded images and returns square variants of the requested sizes:
 
 - Accepts JPEG, PNG and WebP only, detected by magic bytes (the client's content type is not trusted). SVG and all other types are rejected with `415`.
-- Rejects files larger than `remsfal.image.max-file-size` (default 10 MB) and images with more than `remsfal.image.max-pixels` (default 40 MP, checked before decoding) with `413`; undecodable images with `400`.
-- Applies the EXIF orientation, crops a centered square, scales down (never up) and re-encodes as JPEG (`remsfal.image.jpeg-quality`, default 0.85) without any metadata (EXIF, GPS, XMP, comments).
+- Rejects files larger than `remsfal.image.max-file-size` (default 10 MiB) and images with more than `remsfal.image.max-pixels` (default 40 MP, checked before decoding) with `413`; undecodable images with `400`.
+- Applies JPEG EXIF orientation before cropping a centered square and re-encodes from pixels without copying EXIF, GPS, XMP or other input metadata.
+- `processSquare(...)` produces JPEG variants (`remsfal.image.jpeg-quality`, default 0.85) and only scales down. `processSquareWebp(...)` produces WebP variants at exact dimensions, including for smaller source images.
+- Avatar uploads in `remsfal-platform` produce 64, 128 and 512 px variants under an internal upload ID. The controller switches the active storage reference after all three S3 writes succeed. The authenticated avatar GET returns the current variant for the owner by size.
 
 ## CI/CD and Quality Gates
 

@@ -39,6 +39,9 @@ import com.twelvemonkeys.imageio.metadata.jpeg.JPEGSegment;
 import com.twelvemonkeys.imageio.metadata.jpeg.JPEGSegmentUtil;
 import com.twelvemonkeys.imageio.metadata.tiff.TIFF;
 import com.twelvemonkeys.imageio.metadata.tiff.TIFFReader;
+import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
+
+import de.remsfal.common.image.ProcessedImage.Format;
 
 /**
  * Validates uploaded images and produces square, re-encoded variants of the requested sizes.
@@ -46,9 +49,10 @@ import com.twelvemonkeys.imageio.metadata.tiff.TIFFReader;
  * <li>Only JPEG, PNG and WebP are accepted. The format is detected by its magic bytes,
  * the client's content type is not trusted. SVG is rejected (script content).</li>
  * <li>File size and pixel count are limited (protection against decompression bombs).</li>
- * <li>The image is re-encoded as JPEG, all metadata (EXIF, GPS, XMP, ICC, comments) is dropped.
- * The EXIF orientation is applied to the pixels before.</li>
- * <li>Each variant is a centered square crop, scaled down to the requested size.</li>
+ * <li>JPEG EXIF orientation is applied before cropping. Input metadata (EXIF, GPS, XMP, ICC,
+ * comments) is discarded when encoding.</li>
+ * <li>Each variant is a centered square crop. JPEG variants are only scaled down, WebP variants
+ * are scaled to the requested size.</li>
  * </ul>
  *
  * @author Alexander Stanik [alexander.stanik@htw-berlin.de]
@@ -57,7 +61,7 @@ import com.twelvemonkeys.imageio.metadata.tiff.TIFFReader;
 public class ImageProcessor {
 
     static {
-        // register the TwelveMonkeys plugins (WebP, JPEG) with the context class loader
+        // Register ImageIO plugins with the context class loader.
         ImageIO.scanForPlugins();
     }
 
@@ -86,7 +90,7 @@ public class ImageProcessor {
     Logger logger;
 
     /**
-     * Processes an uploaded image into square variants.
+     * Processes an uploaded image into square JPEG variants without upscaling.
      *
      * @param inputStream the uploaded image
      * @param sizes the requested edge lengths in pixels
@@ -96,6 +100,25 @@ public class ImageProcessor {
      * @throws BadRequestException (400) if the image cannot be decoded
      */
     public List<ProcessedImage> processSquare(final InputStream inputStream, final int... sizes) {
+        return processSquare(inputStream, Format.JPEG, sizes);
+    }
+
+    /**
+     * Processes an uploaded image into square WebP variants with the exact requested edge lengths.
+     *
+     * @param inputStream the uploaded image
+     * @param sizes the requested edge lengths in pixels
+     * @return one {@link ProcessedImage} per requested size, in the given order
+     * @throws NotSupportedException (415) if the image is not a JPEG, PNG or WebP
+     * @throws WebApplicationException (413) if the file or the pixel count is too large
+     * @throws BadRequestException (400) if the image cannot be decoded
+     */
+    public List<ProcessedImage> processSquareWebp(final InputStream inputStream, final int... sizes) {
+        return processSquare(inputStream, Format.WEBP, sizes);
+    }
+
+    private List<ProcessedImage> processSquare(final InputStream inputStream, final Format outputFormat,
+                                               final int... sizes) {
         if (sizes == null || sizes.length == 0) {
             throw new IllegalArgumentException("At least one size is required");
         }
@@ -114,8 +137,9 @@ public class ImageProcessor {
 
         final List<ProcessedImage> result = new ArrayList<>(sizes.length);
         for (final int size : sizes) {
-            final BufferedImage scaled = scaleDown(square, Math.min(size, square.getWidth()));
-            result.add(new ProcessedImage(size, encodeJpeg(scaled)));
+            final int edge = outputFormat == Format.JPEG ? Math.min(size, square.getWidth()) : size;
+            final BufferedImage scaled = scaleSquare(square, edge);
+            result.add(new ProcessedImage(size, encode(scaled, outputFormat), outputFormat));
         }
         return result;
     }
@@ -162,11 +186,7 @@ public class ImageProcessor {
     }
 
     private BufferedImage decode(final byte[] data, final ImageFormat format) {
-        final Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName(format.formatName);
-        if (!readers.hasNext()) {
-            throw new NotSupportedException("No image reader available for " + format);
-        }
-        final ImageReader reader = readers.next();
+        final ImageReader reader = imageReader(format);
         try (ImageInputStream stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
             reader.setInput(stream, true, true);
             // check the dimensions from the header before decoding any pixels
@@ -188,6 +208,17 @@ public class ImageProcessor {
         } finally {
             reader.dispose();
         }
+    }
+
+    private ImageReader imageReader(final ImageFormat format) {
+        if (format == ImageFormat.WEBP) {
+            return new WebPImageReaderSpi().createReaderInstance(null);
+        }
+        final Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName(format.formatName);
+        if (!readers.hasNext()) {
+            throw new NotSupportedException("No image reader available for " + format);
+        }
+        return readers.next();
     }
 
     private int readExifOrientation(final byte[] data) {
@@ -252,10 +283,9 @@ public class ImageProcessor {
     }
 
     /**
-     * Scales a square image down in several halving steps, which gives a much better
-     * quality than a single bicubic step for large reduction factors.
+     * Scales a square image to the requested size, using multiple halving steps for large reductions.
      */
-    static BufferedImage scaleDown(final BufferedImage square, final int size) {
+    private static BufferedImage scaleSquare(final BufferedImage square, final int size) {
         BufferedImage current = square;
         int currentSize = square.getWidth();
         do {
@@ -274,22 +304,23 @@ public class ImageProcessor {
         return current;
     }
 
-    private byte[] encodeJpeg(final BufferedImage image) {
-        final Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
+    private byte[] encode(final BufferedImage image, final Format format) {
+        final Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName(format.mediaType().getSubtype());
         if (!writers.hasNext()) {
-            throw new IllegalStateException("No JPEG image writer available");
+            throw new IllegalStateException("No " + format + " image writer available");
         }
         final ImageWriter writer = writers.next();
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (MemoryCacheImageOutputStream stream = new MemoryCacheImageOutputStream(out)) {
             writer.setOutput(stream);
             final ImageWriteParam param = writer.getDefaultWriteParam();
-            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionQuality(jpegQuality);
-            // no metadata: the original EXIF/GPS/XMP data is never written
+            if (format == Format.JPEG) {
+                param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+                param.setCompressionQuality(jpegQuality);
+            }
             writer.write(null, new IIOImage(image, null, null), param);
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to encode image", e);
+            throw new IllegalStateException("Failed to encode " + format + " image", e);
         } finally {
             writer.dispose();
         }
