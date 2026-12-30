@@ -196,7 +196,8 @@ public class GoogleAuthenticator implements OidcAuthenticator {
     /**
      * Checks the claims of an already signature-verified ID token.
      * <ul>
-     * <li>{@code aud}: the token must have been issued for one of the allowed client IDs. Without this check a
+     * <li>{@code aud}: the token must have been issued for allowed client IDs only; an additional unknown
+     * audience is rejected as well (OpenID Connect Core 1.0, section 3.1.3.7, no. 3). Without this check a
      * valid Google ID token of any other app would be accepted and, since identities are linked by verified
      * email, could even sign in to an existing account (token substitution).</li>
      * <li>{@code sub} and {@code email}: required to identify the user.</li>
@@ -211,7 +212,8 @@ public class GoogleAuthenticator implements OidcAuthenticator {
         }
         final List<String> tokenAudiences = payload.getAudienceAsList();
         final boolean audienceAllowed = tokenAudiences != null
-            && tokenAudiences.stream().anyMatch(allowedAudiences::contains);
+            && !tokenAudiences.isEmpty()
+            && allowedAudiences.containsAll(tokenAudiences);
         if (!audienceAllowed) {
             throw new UnauthorizedException("ID token was issued for a different client");
         }

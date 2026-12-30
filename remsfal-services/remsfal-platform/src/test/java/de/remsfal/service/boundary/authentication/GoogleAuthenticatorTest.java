@@ -57,10 +57,18 @@ class GoogleAuthenticatorTest {
     }
 
     @Test
-    void validateClaims_SUCCESS_audienceList() {
+    void validateClaims_SUCCESS_allAudiencesAllowed() {
         final GoogleIdToken idToken = token(List.of(OTHER_CLIENT_ID, OWN_CLIENT_ID), "google-subject",
             "user@example.org");
-        assertDoesNotThrow(() -> GoogleAuthenticator.validateClaims(idToken, ALLOWED));
+        assertDoesNotThrow(() -> GoogleAuthenticator.validateClaims(idToken,
+            Set.of(OWN_CLIENT_ID, OTHER_CLIENT_ID)));
+    }
+
+    @Test
+    void validateClaims_FAILED_additionalUnknownAudience() {
+        final GoogleIdToken idToken = token(List.of(OTHER_CLIENT_ID, OWN_CLIENT_ID), "google-subject",
+            "user@example.org");
+        assertThrows(UnauthorizedException.class, () -> GoogleAuthenticator.validateClaims(idToken, ALLOWED));
     }
 
     @Test
