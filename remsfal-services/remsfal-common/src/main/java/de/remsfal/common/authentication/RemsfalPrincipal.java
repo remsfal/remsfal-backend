@@ -1,15 +1,19 @@
 package de.remsfal.common.authentication;
 
 import java.security.Principal;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonString;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import de.remsfal.core.model.UserModel;
@@ -80,6 +84,36 @@ public class RemsfalPrincipal implements Principal, UserModel {
             .collect(Collectors.toMap(
                 e -> UUID.fromString(e.getKey()),
                 e -> UUID.fromString(e.getValue())));
+    }
+
+    /**
+     * Projects of the user whose write access is blocked (claim {@code read_only_projects}). The claim reflects
+     * the state when the access token was issued.
+     *
+     * @return the project ids, empty if the claim is missing
+     */
+    public Set<UUID> getReadOnlyProjects() {
+        final Object claim = jwt != null ? jwt.getClaim(JWTManager.READ_ONLY_PROJECTS_CLAIM) : null;
+        if (!(claim instanceof Collection<?> values)) {
+            return Collections.emptySet();
+        }
+        final Set<UUID> result = new HashSet<>();
+        for (Object value : values) {
+            if (value != null) {
+                String id = value instanceof JsonString json ? json.getString() : value.toString();
+                // Remove surrounding quotes if present
+                if (id.length() > 1 && id.startsWith("\"") && id.endsWith("\"")) {
+                    id = id.substring(1, id.length() - 1);
+                }
+                result.add(UUID.fromString(id));
+            }
+        }
+        return Set.copyOf(result);
+    }
+
+    /** Whether write access to the project is blocked according to the access token. */
+    public boolean isProjectReadOnly(final UUID projectId) {
+        return projectId != null && getReadOnlyProjects().contains(projectId);
     }
 
     public Map<String, String> getClaimMap(String claimName) {

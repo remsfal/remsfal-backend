@@ -75,6 +75,7 @@ public class IssueResource extends AbstractTicketingResource implements IssueEnd
     @Override
     public Response createIssue(final IssueJson issue) {
         checkProjectIssueCreatePermissions(issue.getProjectId());
+        requireWritableProject(issue.getProjectId());
         final IssueModel createdIssue = issueController.createProjectIssue(principal, issue);
         return getCreatedResponseBuilder(createdIssue.getId())
             .type(MediaType.APPLICATION_JSON)

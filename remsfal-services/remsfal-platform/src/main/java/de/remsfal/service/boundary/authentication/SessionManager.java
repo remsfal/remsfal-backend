@@ -2,6 +2,7 @@ package de.remsfal.service.boundary.authentication;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -83,8 +84,10 @@ public class SessionManager {
         Map<String, String> organizationRoles = controller.getOrganizationAuthorization(userId);
         Map<String, String> tenancyProjects = controller.getTenancyAuthorization(userId);
 
+        Set<String> readOnlyProjects = controller.getReadOnlyProjectAuthorization(userId);
+
         String jwt = jwtManager.createAccessToken(user, projectRoles, organizationRoles, tenancyProjects,
-            accessTokenTimeout.getSeconds());
+            readOnlyProjects, accessTokenTimeout.getSeconds());
         return buildCookie(ACCESS_COOKIE_NAME, jwt, (int) accessTokenTimeout.getSeconds(), accessTokenCookiePath);
     }
 

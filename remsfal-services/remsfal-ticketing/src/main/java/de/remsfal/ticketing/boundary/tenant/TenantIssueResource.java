@@ -71,6 +71,7 @@ public class TenantIssueResource extends AbstractTicketingResource implements Te
         if (projectId == null) {
             throw new ForbiddenException("User does not have permission to create issues in this tenancy");
         }
+        requireWritableProject(projectId);
         final IssueModel createdIssue = issueController.createTenancyIssue(principal, issue, projectId);
 
         final List<UUID> attachmentIds = collectAttachmentIds(createdIssue.getId(), input, UserContext.TENANT);

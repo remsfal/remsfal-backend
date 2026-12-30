@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -113,7 +114,7 @@ class SessionManagerTest {
         when(controller.getTenancyAuthorization(TestData.USER_ID))
             .thenReturn(Map.of());
 
-        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anyLong()))
+        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anySet(), anyLong()))
                 .thenReturn("new-access");
 
         when(jwtManager.createRefreshToken(eq(TestData.USER_ID), eq(email), anyString(), eq(604800L)))
@@ -130,7 +131,7 @@ class SessionManagerTest {
 
         verify(controller).requireValidRefreshToken(TestData.USER_ID, refreshId);
         verify(jwtParser).parse(refreshTokenValue);
-        verify(jwtManager).createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anyLong());
+        verify(jwtManager).createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anySet(), anyLong());
         verify(jwtManager).createRefreshToken(eq(TestData.USER_ID), eq(email), anyString(), eq(604800L));
     }
 
@@ -156,7 +157,7 @@ class SessionManagerTest {
         when(controller.getTenancyAuthorization(TestData.USER_ID))
             .thenReturn(Map.of());
 
-        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anyLong()))
+        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anySet(), anyLong()))
                 .thenReturn("access.jwt");
 
         // Act
@@ -225,7 +226,7 @@ class SessionManagerTest {
                 .thenReturn(Map.of());
         when(controller.getTenancyAuthorization(TestData.USER_ID))
                 .thenReturn(Map.of());
-        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), eq(300L)))
+        when(jwtManager.createAccessToken(eq(user), anyMap(), anyMap(), anyMap(), anySet(), eq(300L)))
                 .thenReturn("access.jwt");
         when(jwtManager.createRefreshToken(eq(TestData.USER_ID), eq(TestData.USER_EMAIL), anyString(), eq(604800L)))
                 .thenReturn("refresh.jwt");
@@ -271,7 +272,7 @@ class SessionManagerTest {
     void test_generateAccessToken_throws_whenUserMissing() {
         when(controller.getAuthenticatedUser(TestData.USER_ID_4)).thenThrow(UnauthorizedException.class);
         assertThrows(UnauthorizedException.class, () -> sessionManager.generateAccessToken(TestData.USER_ID_4, "x@x"));
-        verify(jwtManager, never()).createAccessToken(any(UserEntity.class), anyMap(), anyMap(), anyMap(), anyLong());
+        verify(jwtManager, never()).createAccessToken(any(UserEntity.class), anyMap(), anyMap(), anyMap(), anySet(), anyLong());
     }
 
     @Test

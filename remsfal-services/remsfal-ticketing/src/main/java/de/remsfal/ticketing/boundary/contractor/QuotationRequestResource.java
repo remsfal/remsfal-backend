@@ -37,6 +37,9 @@ public class QuotationRequestResource extends AbstractTicketingResource implemen
     @Override
     public QuotationRequestJson updateQuotationRequest(final UUID requestId, final QuotationRequestJson body) {
         final Set<UUID> eligibleOrgIds = resolveEligibleOrganizationIds();
+        final QuotationRequestEntity existing =
+            orderManagementController.getRequestForQuotationByOrganizationIds(eligibleOrgIds, requestId);
+        requireWritableProject(existing.getProjectId());
         final QuotationRequestEntity request =
             orderManagementController.updateRequestForQuotationByContractor(principal, eligibleOrgIds, requestId, body);
         return QuotationRequestJson.valueOf(request)
@@ -47,6 +50,9 @@ public class QuotationRequestResource extends AbstractTicketingResource implemen
     @Override
     public QuotationJson createQuotation(final UUID requestId, final QuotationJson body) {
         final Set<UUID> eligibleOrgIds = resolveEligibleOrganizationIds();
+        final QuotationRequestEntity existing =
+            orderManagementController.getRequestForQuotationByOrganizationIds(eligibleOrgIds, requestId);
+        requireWritableProject(existing.getProjectId());
         final QuotationEntity quotation =
             orderManagementController.createQuotationByContractor(principal, eligibleOrgIds, requestId, body);
         return QuotationJson.valueOf(quotation)
