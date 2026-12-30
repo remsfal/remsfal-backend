@@ -1,0 +1,120 @@
+<table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%" style="width: 100%;">
+    <tr>
+        <td align="left" bgcolor="#1e5f20" style="background-color: #1e5f20;" valign="top">
+            <div>
+                <table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%" style="width: 100%;">
+                    <tr>
+                        <td align="left" style="padding: 16px;">
+                            <span style="color: #ffffff; font-size: 16px; line-height: 24px; font-weight: bold; font-family: Helvetica, sans-serif;">{contractor_details_label}</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </td>
+    </tr>
+    <tr>
+        <td align="left" valign="top">
+            <table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%">
+                <tr>
+                    <td align="left" valign="top" width="8">
+                        <table role="presentation" cellspacing="0" cellpadding="0" width="8"><tr><td width="8" height="12" bgcolor="#1e5f20" style="background-color: #1e5f20; font-size: 1px; line-height: 1px;">&nbsp;</td></tr></table>
+                    </td>
+                    <td align="left" valign="top">
+                        <table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%" style="width: 100%;">
+                            <tr>
+                                <td align="left" style="border: 1px solid #777777; padding: 8px;" valign="top">
+                                    <table role="presentation" cellspacing="0" cellpadding="0" align="center" border="0" width="100%" style="width: 100%;">
+
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{issue_project_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif;">{projectTitle}</span>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{issue_title_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif;">{issueTitle}</span>
+                                            </td>
+                                        </tr>
+
+                                        {#if scopeOfWork}
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{contractor_scope_of_work_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif; white-space: pre-line;">{scopeOfWork}</span>
+                                            </td>
+                                        </tr>
+                                        {/if}
+
+                                        {#if placeOfPerformance}
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{contractor_place_of_performance_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif;">{placeOfPerformance}</span>
+                                            </td>
+                                        </tr>
+                                        {/if}
+
+                                        {#if rentalUnit}
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{contractor_rental_unit_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif;">{rentalUnit}</span>
+                                            </td>
+                                        </tr>
+                                        {/if}
+
+                                        {#if contactEmail}
+                                        <tr>
+                                            <td class="dark-font" style="white-space: nowrap; color: #222222; font-size: 10px; line-height: 16px; font-family: Helvetica, sans-serif;" valign="top">{contractor_contact_label}</td>
+                                            <td style="padding-left: 8px;" valign="middle" width="100%">
+                                                <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr><td height="2" style="border-bottom: 1px dotted #c4c4c4; font-size: 1px;">&nbsp;</td></tr></table>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" style="padding: 8px 0px 8px 8px;" valign="top">
+                                                <span class="dark-font" style="color: #222222; font-size: 14px; line-height: 24px; font-family: Helvetica, sans-serif;">{contactName} ({contactEmail})</span>
+                                            </td>
+                                        </tr>
+                                        {/if}
+
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td align="left" valign="top" width="8">
+                        <table role="presentation" cellspacing="0" cellpadding="0" width="8"><tr><td width="8" height="12" bgcolor="#1e5f20" style="background-color: #1e5f20; font-size: 1px; line-height: 1px;">&nbsp;</td></tr></table>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>

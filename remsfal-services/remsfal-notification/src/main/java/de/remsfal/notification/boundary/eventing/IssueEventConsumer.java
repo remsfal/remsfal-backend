@@ -26,6 +26,11 @@ import java.util.stream.Stream;
 @ApplicationScoped
 public class IssueEventConsumer {
 
+    /**
+     * Contractors are address book entries without a language preference, so they are notified in German.
+     */
+    private static final Locale CONTRACTOR_LOCALE = Locale.GERMAN;
+
     @Inject
     Logger logger;
 
@@ -55,6 +60,12 @@ public class IssueEventConsumer {
                 break;
             case ISSUE_ASSIGNED:
                 processUni = handleIssueAssigned(event);
+                break;
+            case QUOTATION_REQUEST_CREATED:
+                processUni = handleQuotationRequestCreated(event);
+                break;
+            case ORDER_PLACED:
+                processUni = handleOrderPlaced(event);
                 break;
             case APPOINTMENT_REQUESTED, APPOINTMENT_WITHDRAWN, APPOINTMENT_CANCELLED:
                 processUni = handleAppointment(event, true, false);
@@ -120,6 +131,20 @@ public class IssueEventConsumer {
         return result;
     }
 
+    private Uni<Void> handleQuotationRequestCreated(final IssueEventJson event) {
+        if (!isContractorRecipient(event)) {
+            return Uni.createFrom().voidItem();
+        }
+        return mailingController.sendQuotationRequestCreatedEmail(event, event.getContractor(), CONTRACTOR_LOCALE);
+    }
+
+    private Uni<Void> handleOrderPlaced(final IssueEventJson event) {
+        if (!isContractorRecipient(event)) {
+            return Uni.createFrom().voidItem();
+        }
+        return mailingController.sendOrderPlacedEmail(event, event.getContractor(), CONTRACTOR_LOCALE);
+    }
+
     /**
      * Notifies the tenants of the issue's rental agreement and/or the contractor about an appointment event.
      */
@@ -158,5 +183,18 @@ public class IssueEventConsumer {
     private boolean isRecipient(final IssueEventJson event, final UserJson user) {
         return user != null && user.getEmail() != null
             && emailSettingsController.isEnabled(user.getId(), event.getIssueEventType());
+    }
+
+    /**
+     * A contractor is a project-scoped address book entry and not a user, so no email settings apply.
+     */
+    private boolean isContractorRecipient(final IssueEventJson event) {
+        final ContractorJson contractor = event.getContractor();
+        if (contractor == null || contractor.getEmail() == null || contractor.getEmail().isBlank()) {
+            logger.infov("Skipping {0} email, contractor has no email address (issueId={1})",
+                event.getIssueEventType(), event.getIssueId());
+            return false;
+        }
+        return true;
     }
 }

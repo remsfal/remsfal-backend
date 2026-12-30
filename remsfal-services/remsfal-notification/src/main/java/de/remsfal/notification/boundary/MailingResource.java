@@ -10,6 +10,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 
+import de.remsfal.core.json.ContractorJson;
+import de.remsfal.core.json.ImmutableAddressJson;
+import de.remsfal.core.json.ImmutableContractorJson;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.json.eventing.IssueEventJson;
 import de.remsfal.core.json.ImmutableUserJson;
@@ -17,9 +20,12 @@ import de.remsfal.core.json.eventing.ImmutableIssueEventJson;
 import de.remsfal.core.json.organization.ImmutableOrganizationJson;
 import de.remsfal.core.json.organization.OrganizationJson;
 import de.remsfal.core.json.project.ImmutableProjectJson;
+import de.remsfal.core.json.project.ImmutableRentalUnitNodeDataJson;
 import de.remsfal.core.json.project.ProjectJson;
 import de.remsfal.core.json.ticketing.ImmutableIssueJson;
+import de.remsfal.core.json.ticketing.ImmutableQuotationRequestJson;
 import de.remsfal.core.json.ticketing.IssueJson;
+import de.remsfal.core.model.RentalUnitModel.UnitType;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.core.model.ticketing.IssueModel.IssueStatus;
 import de.remsfal.core.model.ticketing.IssueModel.IssueType;
@@ -158,6 +164,37 @@ public class MailingResource {
         }
     }
 
+    @GET
+    @Path("/quotation-request-created")
+    @Blocking
+    public Response testQuotationRequestCreated(@QueryParam("to") @NotNull @Email final String to) {
+        try {
+            final IssueEventJson event =
+                createMockOrderEvent(IssueEventJson.IssueEventType.QUOTATION_REQUEST_CREATED);
+            final ContractorJson contractor = createMockContractor(to);
+            controller.sendQuotationRequestCreatedEmail(event, contractor, Locale.ENGLISH).await().indefinitely();
+            controller.sendQuotationRequestCreatedEmail(event, contractor, Locale.GERMAN).await().indefinitely();
+            return Response.accepted().entity("Quotation request created email sent successfully").build();
+        } catch (Exception e) {
+            return Response.serverError().entity(ERROR_SEND_EMAIL).build();
+        }
+    }
+
+    @GET
+    @Path("/order-placed")
+    @Blocking
+    public Response testOrderPlaced(@QueryParam("to") @NotNull @Email final String to) {
+        try {
+            final IssueEventJson event = createMockOrderEvent(IssueEventJson.IssueEventType.ORDER_PLACED);
+            final ContractorJson contractor = createMockContractor(to);
+            controller.sendOrderPlacedEmail(event, contractor, Locale.ENGLISH).await().indefinitely();
+            controller.sendOrderPlacedEmail(event, contractor, Locale.GERMAN).await().indefinitely();
+            return Response.accepted().entity("Order placed email sent successfully").build();
+        } catch (Exception e) {
+            return Response.serverError().entity(ERROR_SEND_EMAIL).build();
+        }
+    }
+
     private UserModel createMockUserModel(final String email) {
         return new UserModel() {
             @Override
@@ -252,5 +289,37 @@ public class MailingResource {
             .actingUser(actor)
             .assignee(assignee)
             .build();
+    }
+
+    private ContractorJson createMockContractor(final String email) {
+        return ImmutableContractorJson.builder()
+            .id(UUID.randomUUID())
+            .organizationId(UUID.randomUUID())
+            .name("Test Contractor GmbH")
+            .contactPerson("Max Mustermann")
+            .email(email)
+            .build();
+    }
+
+    private IssueEventJson createMockOrderEvent(final IssueEventJson.IssueEventType eventType) {
+        final ImmutableIssueEventJson event = ImmutableIssueEventJson.copyOf(createMockIssueEvent(eventType))
+            .withPlaceOfPerformance(ImmutableAddressJson.builder()
+                .street("Test Street 1")
+                .zip("10115")
+                .city("Berlin")
+                .province("Berlin")
+                .countryCode("DE")
+                .build())
+            .withRentalUnit(ImmutableRentalUnitNodeDataJson.builder()
+                .type(UnitType.APARTMENT)
+                .title("Apartment 3")
+                .location("second floor left")
+                .build());
+        if (eventType == IssueEventJson.IssueEventType.QUOTATION_REQUEST_CREATED) {
+            return event.withQuotationRequest(ImmutableQuotationRequestJson.builder()
+                .scopeOfWork("Replace the radiator in the living room")
+                .build());
+        }
+        return event;
     }
 }
