@@ -20,6 +20,11 @@ updates:
     labels:
       - "dependencies"
       - "github_actions"
+    groups:
+      # init, autobuild and analyze must always run the same version, otherwise CodeQL fails
+      codeql:
+        patterns:
+          - "github/codeql-action*"
   # Enable version updates for the images of the local docker compose setup
   - package-ecosystem: "docker-compose"
     directories:
