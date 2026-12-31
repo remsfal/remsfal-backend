@@ -1,0 +1,356 @@
+{
+  "title": "REMSFAL - service overview and traces",
+  "uid": "remsfal-issue-workflow",
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "prometheus",
+        "label": "Metrics datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        }
+      },
+      {
+        "name": "tempo",
+        "label": "Traces datasource",
+        "type": "datasource",
+        "query": "tempo",
+        "current": {
+          "text": "Tempo",
+          "value": "tempo"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 18,
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "HTTP requests in selected period",
+      "description": "Estimated HTTP requests across reporting services in the selected time range. One user action may cause requests to multiple services.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum((sum by (job) (increase(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__range])) or on (job) sum by (job) (increase(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__range]))))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "Requests per second (5 min)",
+      "description": "Average HTTP requests per second over the last five minutes.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum((sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[5m])) or on (job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[5m]))))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "title": "REMSFAL traces",
+      "description": "Select a trace ID, then choose Open trace waterfall. Browser-origin and backend-origin traces may contain different services.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name =~ \"remsfal-.*\" }",
+          "limit": 50
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open trace waterfall",
+                    "url": "/explore?schemaVersion=1&panes=%7B%22abc%22%3A%7B%22datasource%22%3A%22${tempo}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22${tempo}%22%7D%2C%22queryType%22%3A%22traceId%22%2C%22query%22%3A%22${__value.raw}%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&orgId=1",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "HTTP response codes per second",
+      "description": "Requests per second by service and status. The 4xx aggregate includes 403 and other shown 4xx codes; do not add the lines together.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (job, status) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\",status!=\"403\"}[$__rate_interval])) or on (job, status) sum by (job, status) (label_replace(rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\",http_response_status_code!=\"\",http_response_status_code!=\"403\"}[$__rate_interval]), \"status\", \"$1\", \"http_response_status_code\", \"(.+)\")))",
+          "legendFormat": "{{job}} HTTP {{status}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "((sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\",status=~\"4..\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\",http_response_status_code=~\"4..\"}[$__rate_interval]))) or on(job) (0 * (sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__rate_interval])))))",
+          "legendFormat": "{{job}} all 4xx",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "expr": "((sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\",status=~\"403\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\",http_response_status_code=~\"403\"}[$__rate_interval]))) or on(job) (0 * (sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__rate_interval])))))",
+          "legendFormat": "{{job}} HTTP 403",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "HTTP 5xx error ratio",
+      "description": "Fraction of requests returning HTTP 5xx, by service.",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\",status=~\"5..\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\",http_response_status_code=~\"5..\"}[$__rate_interval]))) or on(job) (0 * (sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__rate_interval]))))) / (sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__rate_interval])) or on(job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__rate_interval])))",
+          "legendFormat": "{{job}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "Average HTTP response time",
+      "description": "Average response duration in seconds, by service.",
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (job) (rate(http_server_requests_milliseconds_sum{job=~\"remsfal-.*\"}[$__rate_interval])) / 1000 or on (job) sum by (job) (rate(http_server_request_duration_seconds_sum{job=~\"remsfal-.*\"}[$__rate_interval]))) / (sum by (job) (rate(http_server_requests_milliseconds_count{job=~\"remsfal-.*\"}[$__rate_interval])) or on (job) sum by (job) (rate(http_server_request_duration_seconds_count{job=~\"remsfal-.*\"}[$__rate_interval])))",
+          "legendFormat": "{{job}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "Kafka issue-event producer rate",
+      "description": "Issue-event messages sent per second by Kafka clients exposing this metric.",
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job, client_id) (rate(kafka_producer_record_send_total{job=~\"remsfal-.*\",client_id=~\".*issue-events.*\"}[$__rate_interval]))",
+          "legendFormat": "{{job}} {{client_id}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prometheus}"
+      },
+      "title": "JVM memory used",
+      "description": "JVM memory in use, by service.",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job) (jvm_memory_used_bytes{job=~\"remsfal-.*\"})",
+          "legendFormat": "{{job}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

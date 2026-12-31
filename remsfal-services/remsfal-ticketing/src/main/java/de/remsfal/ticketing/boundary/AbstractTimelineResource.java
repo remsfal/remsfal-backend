@@ -6,6 +6,7 @@ import de.remsfal.core.json.ticketing.TenantTimelineJson;
 import de.remsfal.core.json.ticketing.TenantTimelineListJson;
 import de.remsfal.core.model.UserContext;
 import de.remsfal.core.model.ticketing.IssueModel;
+import de.remsfal.core.model.ticketing.MessagePurpose;
 import de.remsfal.ticketing.control.TenantTimelineController;
 import de.remsfal.ticketing.entity.dto.TenantTimelineEntity;
 
@@ -58,6 +59,9 @@ public abstract class AbstractTimelineResource extends AbstractTicketingResource
         }
 
         final TenantTimelineJson timeline = extractTenantTimelineJson(input);
+        if (uploaderContext == UserContext.TENANT && timeline.getPurpose() == MessagePurpose.STATUS_CHANGED) {
+            throw new BadRequestException("Tenants cannot create status change entries directly");
+        }
         final List<UUID> attachmentIds = collectAttachmentIds(issue.getId(), input, uploaderContext);
 
         final TenantTimelineEntity created = timelineController.createTimelineEntry(
