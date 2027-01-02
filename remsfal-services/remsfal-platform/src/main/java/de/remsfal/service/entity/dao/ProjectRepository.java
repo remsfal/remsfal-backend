@@ -18,14 +18,23 @@ import jakarta.persistence.NoResultException;
 public class ProjectRepository extends AbstractRepository<ProjectEntity> {
 
     private static final String PARAM_ROLE = "role";
+    private static final String PARAM_OTHER_USER_ID = "otherUserId";
 
     /**
      * JPQL condition: the user is a direct project member or an employee of an organization that is a project member.
      */
-    private static final String ACCESSIBLE_BY_USER = "(EXISTS (SELECT m FROM ProjectMembershipEntity m "
-        + "WHERE m.project = p AND m.user.id = :userId) "
+    private static final String PROJECT_MEMBER = "(EXISTS (SELECT m FROM ProjectMembershipEntity m "
+        + "WHERE m.project = p AND m.user.id = :%1$s) "
         + "OR EXISTS (SELECT po FROM ProjectOrganizationEntity po, OrganizationEmployeeEntity oe "
-        + "WHERE po.project = p AND oe.organization = po.organization AND oe.user.id = :userId))";
+        + "WHERE po.project = p AND oe.organization = po.organization AND oe.user.id = :%1$s))";
+
+    private static final String ACCESSIBLE_BY_USER = PROJECT_MEMBER.formatted(PARAM_USER_ID);
+
+    private static final String MEMBER_OR_TENANT = "(" + PROJECT_MEMBER
+        + " OR EXISTS (SELECT t FROM TenantEntity t WHERE t.projectId = p.id AND t.user.id = :%1$s))";
+
+    private static final String SHARED_PROJECT = "SELECT p.id FROM ProjectEntity p WHERE "
+        + MEMBER_OR_TENANT.formatted(PARAM_USER_ID) + " AND " + MEMBER_OR_TENANT.formatted(PARAM_OTHER_USER_ID);
 
     public List<ProjectMembershipEntity> findMembershipByUserId(final UUID userId,
         final int offset, final int limit) {
@@ -105,6 +114,19 @@ public class ProjectRepository extends AbstractRepository<ProjectEntity> {
             .createQuery("SELECT count(p) FROM ProjectEntity p WHERE " + ACCESSIBLE_BY_USER, Long.class)
             .setParameter(PARAM_USER_ID, userId)
             .getSingleResult();
+    }
+
+    /**
+     * Checks whether both users belong to the same project as members or tenants.
+     * A tenancy alone does not grant access to the project itself.
+     */
+    public boolean shareProject(final UUID userId, final UUID otherUserId) {
+        return getEntityManager()
+            .createQuery(SHARED_PROJECT, UUID.class)
+            .setParameter(PARAM_USER_ID, userId)
+            .setParameter(PARAM_OTHER_USER_ID, otherUserId)
+            .setMaxResults(1)
+            .getSingleResultOrNull() != null;
     }
 
     /**

@@ -2,6 +2,7 @@ package de.remsfal.service.entity.dto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import java.util.Objects;
 import java.util.Collections;
@@ -135,6 +136,15 @@ public class UserEntity extends AbstractEntity implements CustomerModel {
 
     public void setAvatarUpdatedAt(final LocalDateTime avatarUpdatedAt) {
         this.avatarUpdatedAt = avatarUpdatedAt;
+    }
+
+    @Override
+    public String getAvatarUrl() {
+        if (avatarKey == null || avatarUpdatedAt == null) {
+            return null;
+        }
+        final long version = avatarUpdatedAt.toInstant(ZoneOffset.UTC).toEpochMilli();
+        return "/api/v1/users/" + getId() + "/avatar?size=128&v=" + version;
     }
 
     @Override

@@ -25,7 +25,7 @@ public interface AvatarEndpoint {
     @GET
     @Produces(MEDIA_TYPE)
     @Operation(summary = "Retrieve the avatar for a user ID",
-        description = "The requested user ID must match the signed-in user.")
+        description = "Available to the owner and users sharing a project as members or tenants.")
     @APIResponse(responseCode = "200", description = "Avatar image",
         content = @Content(mediaType = MEDIA_TYPE, schema = @Schema(type = SchemaType.STRING, format = "binary")))
     @APIResponse(responseCode = "400", description = "Invalid avatar size")

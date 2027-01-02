@@ -25,6 +25,8 @@ public interface CustomerModel extends UserModel {
 
     String getLastName();
 
+    String getAvatarUrl();
+
     AddressModel getAddress();
 
     String getMobilePhoneNumber();

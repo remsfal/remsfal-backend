@@ -2,6 +2,8 @@ package de.remsfal.service.control;
 
 import java.io.InputStream;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +25,7 @@ import de.remsfal.common.image.ProcessedImage;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.model.UserModel;
 import de.remsfal.service.control.event.UserEvent;
+import de.remsfal.service.entity.dao.ProjectRepository;
 import de.remsfal.service.entity.dao.UserRepository;
 import de.remsfal.service.entity.dto.UserEntity;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -40,6 +43,9 @@ public class UserAvatarController {
 
     @Inject
     UserRepository users;
+
+    @Inject
+    ProjectRepository projectRepository;
 
     @Inject
     Event<UserEvent> userEvent;
@@ -73,7 +79,7 @@ public class UserAvatarController {
     }
 
     public InputStream getAvatar(final UserModel user, final UUID userId, final int size) {
-        if (!userId.equals(user.getId())) {
+        if (!userId.equals(user.getId()) && !projectRepository.shareProject(user.getId(), userId)) {
             throw new NotFoundException();
         }
         final UserEntity entity = users.findByIdOptional(userId).orElseThrow(NotFoundException::new);
@@ -109,10 +115,19 @@ public class UserAvatarController {
 
     private UserJson changeAvatar(final UserModel user, final UserEntity entity, final String prefix) {
         entity.setAvatarKey(prefix);
-        entity.setAvatarUpdatedAt(LocalDateTime.now());
+        entity.setAvatarUpdatedAt(nextAvatarTimestamp(entity.getAvatarUpdatedAt()));
         final UserJson profile = UserJson.valueOf(entity);
         userEvent.fire(new UserEvent.Updated(profile, UserJson.valueOf(user)));
         return profile;
+    }
+
+    private static LocalDateTime nextAvatarTimestamp(final LocalDateTime previous) {
+        final LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS);
+        // The URL must change even when two uploads finish in the same millisecond.
+        if (previous != null && !now.isAfter(previous)) {
+            return previous.plus(1, ChronoUnit.MILLIS);
+        }
+        return now;
     }
 
     private void deleteInactiveVariants(final UUID userId, final String prefix) {
