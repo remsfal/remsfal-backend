@@ -4,8 +4,11 @@ import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
+
 import de.remsfal.core.api.UserEndpoint;
 import de.remsfal.common.authentication.RemsfalPrincipal;
+import de.remsfal.common.boundary.MultipartAttachmentProcessor;
 import de.remsfal.core.json.UserJson;
 import de.remsfal.core.model.CustomerModel;
 import de.remsfal.core.model.UserContext;
@@ -13,6 +16,7 @@ import de.remsfal.core.model.UserModel;
 import de.remsfal.service.control.ContractorController;
 import de.remsfal.service.control.ProjectController;
 import de.remsfal.service.control.RentalAgreementController;
+import de.remsfal.service.control.UserAvatarController;
 import de.remsfal.service.control.UserController;
 
 import io.micrometer.core.annotation.Timed;
@@ -31,6 +35,9 @@ public class UserResource implements UserEndpoint {
 
     @Inject
     UserController userController;
+
+    @Inject
+    UserAvatarController avatarController;
 
     @Inject
     ProjectController projectController;
@@ -76,6 +83,17 @@ public class UserResource implements UserEndpoint {
         if (!userController.deleteUser(principal)) {
             throw new NotFoundException();
         }
+    }
+
+    @Override
+    public UserJson putAvatar(final MultipartFormDataInput input) {
+        return avatarController.replaceAvatar(principal,
+            MultipartAttachmentProcessor.extractFilePart(input, FILE_PART));
+    }
+
+    @Override
+    public void deleteAvatar() {
+        avatarController.deleteAvatar(principal);
     }
 
 }

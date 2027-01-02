@@ -47,6 +47,12 @@ public abstract class UserJson implements CustomerModel {
     @Schema(readOnly = true)
     public abstract Set<UserContext> getUserContexts();
 
+    @Null
+    @Nullable
+    @Schema(readOnly = true, description = "Versioned URL of the current 128 px avatar, if available")
+    @Override
+    public abstract String getAvatarUrl();
+
     @Email
     @Nullable
     @Size(max = 255, message = "The email cannot be longer than 255 characters")
@@ -131,6 +137,7 @@ public abstract class UserJson implements CustomerModel {
                 .id(model.getId())
                 .email(model.getEmail())
                 .active(model.isActive())
+                .avatarUrl(model.getAvatarUrl())
                 .firstName(model.getFirstName())
                 .lastName(model.getLastName())
                 .address(AddressJson.valueOf(model.getAddress()))

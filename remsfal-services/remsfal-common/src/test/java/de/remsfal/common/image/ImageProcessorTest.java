@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotSupportedException;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -16,7 +17,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -103,6 +106,40 @@ class ImageProcessorTest {
 
         assertSquare(result.get(0), 64, 30);
         assertSquare(result.get(1), 512, 30);
+    }
+
+    @Test
+    void processSquareWebp_cropsSmallImageAndProducesExactSizes() throws IOException {
+        byte[] png = encode(createLandscape(90, 30), "png");
+
+        List<ProcessedImage> result = processor.processSquareWebp(new ByteArrayInputStream(png), 64, 128, 512);
+
+        assertEquals(List.of(64, 128, 512), result.stream().map(ProcessedImage::size).toList());
+        for (ProcessedImage variant : result) {
+            assertEquals(MediaType.valueOf("image/webp"), variant.contentType());
+            assertEquals("webp", variant.fileExtension());
+            assertEquals(ImageProcessor.ImageFormat.WEBP, ImageProcessor.detectFormat(variant.content()));
+            BufferedImage image = decode(variant);
+            assertEquals(variant.size(), image.getWidth());
+            assertEquals(variant.size(), image.getHeight());
+            assertColor(Color.BLUE, image.getRGB(0, variant.size() / 2));
+            assertColor(Color.BLUE, image.getRGB(variant.size() - 1, variant.size() / 2));
+        }
+    }
+
+    @Test
+    void processSquareWebp_stripsInputMetadata() throws IOException {
+        byte[] jpeg = withExif(encode(createLandscape(400, 300), "jpeg"), 1);
+        assertTrue(contains(jpeg, GPS_SECRET.getBytes(StandardCharsets.US_ASCII)));
+
+        ProcessedImage variant = processor.processSquareWebp(new ByteArrayInputStream(jpeg), 128).getFirst();
+
+        List<String> chunks = webpChunks(variant.content());
+        assertTrue(chunks.contains("VP8 ") || chunks.contains("VP8L"));
+        assertFalse(chunks.contains("EXIF"));
+        assertFalse(chunks.contains("XMP "));
+        assertFalse(chunks.contains("ICCP"));
+        assertFalse(contains(variant.content(), GPS_SECRET.getBytes(StandardCharsets.US_ASCII)));
     }
 
     @Test
@@ -268,6 +305,20 @@ class ImageProcessorTest {
             return true;
         }
         return false;
+    }
+
+    private static List<String> webpChunks(final byte[] content) {
+        ByteBuffer buffer = ByteBuffer.wrap(content).order(ByteOrder.LITTLE_ENDIAN);
+        buffer.position(12);
+        List<String> chunks = new ArrayList<>();
+        while (buffer.hasRemaining()) {
+            byte[] type = new byte[4];
+            buffer.get(type);
+            chunks.add(new String(type, StandardCharsets.US_ASCII));
+            int size = buffer.getInt();
+            buffer.position(buffer.position() + size + (size % 2));
+        }
+        return chunks;
     }
 
     /**

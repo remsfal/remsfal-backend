@@ -2,6 +2,7 @@ package de.remsfal.service.entity.dto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import java.util.Objects;
 import java.util.Collections;
@@ -48,6 +49,14 @@ public class UserEntity extends AbstractEntity implements CustomerModel {
 
     @Column(name = "authenticated_at")
     private LocalDateTime authenticatedAt;
+
+    /** Shared storage prefix of the active avatar, without a size or file extension. */
+    @Column(name = "avatar_key")
+    private String avatarKey;
+
+    /** Time of the last avatar change, including removal. */
+    @Column(name = "avatar_updated_at")
+    private LocalDateTime avatarUpdatedAt;
 
     @Column(name = "first_name")
     private String firstName;
@@ -111,6 +120,31 @@ public class UserEntity extends AbstractEntity implements CustomerModel {
 
     public void setAuthenticatedAt(final LocalDateTime authenticatedAt) {
         this.authenticatedAt = authenticatedAt;
+    }
+
+    public String getAvatarKey() {
+        return avatarKey;
+    }
+
+    public void setAvatarKey(final String avatarKey) {
+        this.avatarKey = avatarKey;
+    }
+
+    public LocalDateTime getAvatarUpdatedAt() {
+        return avatarUpdatedAt;
+    }
+
+    public void setAvatarUpdatedAt(final LocalDateTime avatarUpdatedAt) {
+        this.avatarUpdatedAt = avatarUpdatedAt;
+    }
+
+    @Override
+    public String getAvatarUrl() {
+        if (avatarKey == null || avatarUpdatedAt == null) {
+            return null;
+        }
+        final long version = avatarUpdatedAt.toInstant(ZoneOffset.UTC).toEpochMilli();
+        return "/api/v1/users/" + getId() + "/avatar?size=128&v=" + version;
     }
 
     @Override
